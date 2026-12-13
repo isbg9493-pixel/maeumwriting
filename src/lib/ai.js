@@ -37,14 +37,14 @@ export async function callGemini(promptText) {
         try { return JSON.parse(raw); } catch (e) { lastErr = 'AI 답을 읽지 못했어요'; break; }
       } catch (e) {
         const msg = String((e && e.message) || e);
-        lastErr = msg.replace(/[()]/g, ' ').slice(0, 160);
+        lastErr = msg.replace(/https?:\/\/\S+?:\s/, '').replace(/[()]/g, ' ').slice(0, 200);   // 주소는 빼고 [상태] 와 이유만
         console.warn('Gemini ' + name + ' 실패', lastErr);
         if (/404|not found|400|invalid|403|permission|app.?check/i.test(msg)) break;   // 없는 모델·잘못된 요청 → 다음 모델
         await sleep(1000 * Math.pow(2, attempt) + Math.floor(Math.random() * 500));
       }
     }
   }
-  if (/app.?check|403|permission/i.test(lastErr)) throw new Error('AI_SETUP: AI 연결 설정을 확인해 주세요 (' + lastErr.slice(0, 120) + ')');
-  if (/429|quota|rate|exhaust/i.test(lastErr)) throw new Error('AI_BUSY: 사용량 한도 (' + lastErr.slice(0, 120) + ')');
-  throw new Error('AI_BUSY: AI가 지금 붐벼요 (' + lastErr.slice(0, 120) + ')');
+  if (/app.?check|403|permission/i.test(lastErr)) throw new Error('AI_SETUP: AI 연결 설정을 확인해 주세요 (' + lastErr.slice(0, 200) + ')');
+  if (/429|quota|rate|exhaust/i.test(lastErr)) throw new Error('AI_BUSY: 사용량 한도 (' + lastErr.slice(0, 200) + ')');
+  throw new Error('AI_BUSY: AI가 지금 붐벼요 (' + lastErr.slice(0, 200) + ')');
 }
