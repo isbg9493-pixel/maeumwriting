@@ -1,0 +1,118 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 원본 index.html <style> 그대로 */
+/* MKL WORLD 공통 글꼴 짝(2026-12-11): 제목 Jua · 본문 Pretendard. Jua 는 굵기가 하나라 굵게(bold)를 겹치면 번지므로 400 으로 고정 */
+h1, h2, h3, .font-display { font-family: 'Jua', 'Pretendard', -apple-system, 'Apple SD Gothic Neo', sans-serif; font-weight: 400 !important; letter-spacing: -0.01em; }
+body { font-family: 'Pretendard', -apple-system, 'Apple SD Gothic Neo', sans-serif; background-color: #f9fafb; margin: 0; padding: 0; }
+.animate-fade-in { animation: fadeIn 0.4s ease-out; }
+.animate-fade-in-up { animation: fadeInUp 0.4s ease-out; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeInUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+::-webkit-scrollbar { width: 8px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* ═════════ 2026-12-11 학생 화면 디자인 개편 ═════════
+   주제: 창가에서 키우는 화분 + 줄공책. 눈에 띄는 것은 메뉴의 '창가 화분' 하나, 글 쓰는 곳은 공책처럼 조용하게.
+   색: 새싹 #3DAA6D · 화분 흙빛 #D9925F · 공책 종이 #FFFDF5 · 공책 줄 #DCE9F5 · 글자 잉크 #23302C */
+:root { --sprout: #3DAA6D; --clay: #D9925F; --paper: #FFFDF5; --rule: #DCE9F5; --ink: #23302C; --shelf: #EBD9C2; }
+
+/* 작은 회색 글씨가 아이패드에서 흐려 보였다 → 한 단계 진하게 */
+.text-gray-400 { color: #7A8494; }
+button, a, summary, label { touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--sprout); outline-offset: 2px; border-radius: 8px; }
+
+/* ← 뒤로 가기: 글씨만 있던 것을 손가락으로 누르기 쉬운 알약 단추로 */
+.back-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 0 12px; margin-bottom: 14px; border-radius: 999px;
+  background: #fff; border: 2px solid #E5E7EB; color: #4B5563; font-weight: 700; font-size: 15px; }
+.back-btn:active { background: #F3F4F6; }
+
+/* 🪴 창가 화분 — 화분은 선반 위에 서고, 이름은 선반 아래에 */
+.garden { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 30px 8px 0; position: relative;
+  background: linear-gradient(#fff 0, #fff calc(100% - 64px), var(--shelf) calc(100% - 64px), var(--shelf) calc(100% - 54px), #F8F0E3 calc(100% - 54px)); }
+.pot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 2px; color: var(--ink); }
+.pot:disabled { cursor: default; }
+.pot-art { display: block; width: 72px; height: 92px; }
+.pot-text { height: 64px; padding-top: 16px; display: flex; flex-direction: column; align-items: center; max-width: 100%; }
+.pot-label { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 18px; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pot-state { font-size: 12.5px; font-weight: 700; color: #8A6F55; margin-top: 3px; line-height: 1.3; }
+.pot.is-done .pot-state { color: #2E8B57; }
+.pot.is-next .pot-art { animation: potNudge 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.pot.is-next .pot-state { color: #fff; background: var(--sprout); padding: 2px 10px; border-radius: 999px; }
+.pot:not(:disabled):active .pot-art { transform: scale(.94); }
+.pot-flag { position: absolute; top: -24px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: 'Jua', sans-serif; font-size: 13px; color: #fff; background: #23302C; padding: 3px 10px; border-radius: 999px; }
+.pot-flag::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 9px; height: 9px; background: #23302C; transform: translateX(-50%) rotate(45deg); border-radius: 2px; }
+.pot-grow { animation: potGrow .7s cubic-bezier(.2, 1.4, .4, 1) both; transform-origin: 36px 62px; }
+@keyframes potGrow { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes potNudge { 0%, 78%, 100% { transform: rotate(0); } 84% { transform: rotate(-5deg); } 92% { transform: rotate(4deg); } }
+@media (min-width: 640px) { .garden { padding-top: 34px; } .pot-art { width: 104px; height: 133px; } .pot-label { font-size: 21px; } .pot-state { font-size: 13.5px; }
+  .pot-text { height: 74px; padding-top: 18px; }
+  .garden { background: linear-gradient(#fff 0, #fff calc(100% - 74px), var(--shelf) calc(100% - 74px), var(--shelf) calc(100% - 62px), #F8F0E3 calc(100% - 62px)); } }
+@media (max-width: 420px) { .pot-art { width: 58px; height: 74px; } .pot-label { font-size: 15px; } .pot-state { font-size: 11.5px; } }
+
+/* 글쓰기 단계 길 */
+.step-path { display: flex; list-style: none; margin: 0 0 20px; padding: 0; gap: 0; }
+.step-path li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; font-size: 12.5px; font-weight: 700; color: #9AA3AF; text-align: center; }
+.step-path li + li::before { content: ''; position: absolute; top: 15px; right: 50%; width: 100%; height: 4px; background: #E5E7EB; border-radius: 2px; z-index: 0; }
+.step-path li.was + li::before, .step-path li.was::before, .step-path li.now::before { background: var(--sprout); }
+.step-path .dot { position: relative; z-index: 1; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #fff; border: 3px solid #E5E7EB; font-family: 'Jua', sans-serif; font-size: 16px; color: #9AA3AF; }
+.step-path li.was .dot { background: var(--sprout); border-color: var(--sprout); color: #fff; }
+.step-path li.now .dot { border-color: var(--sprout); color: var(--sprout); box-shadow: 0 0 0 5px rgba(61, 170, 109, .18); }
+.step-path li.now { color: var(--ink); }
+.step-path li.was { color: var(--sprout); }
+@media (max-width: 480px) { .step-path .name { display: none; } .step-path li.now .name { display: block; position: absolute; top: 40px; white-space: nowrap; } .step-path { margin-bottom: 34px; } }
+
+/* 📓 줄공책: 글 쓰는 칸과 다 쓴 글. 줄 간격 = 글 줄 높이(36px)라 글씨가 줄 위에 앉는다 */
+.paper { background-color: var(--paper); background-image: linear-gradient(var(--rule) 1.5px, transparent 1.5px); background-size: 100% 36px; background-position: 0 43px; background-attachment: local;
+  font-size: 18px; line-height: 36px !important; padding: 12px 20px 14px 22px !important; color: var(--ink); border-radius: 14px; }
+textarea.paper { border-left: 6px solid #F6B8B8 !important; }
+.paper p { margin: 0; }
+.paper .text-xs { line-height: 18px; }
+.paper ul.text-xs { margin-bottom: 9px; }
+.paper.space-y-3 > * + *, .paper .space-y-3 > * + * { margin-top: 36px !important; }
+@media (max-width: 480px) { .paper { font-size: 16.5px; padding-left: 14px !important; padding-right: 12px !important; } }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* 📱 선생님 화면 폰 다듬기 (2026-12-12) */
+/* 밑줄 글자 단추(수정·삭제·내보내기…)는 글자 높이(16px)뿐이라 손가락으로 누르기 어려웠다 → 누르는 자리를 넓힌다 */
+.tap { display: inline-flex; align-items: center; min-height: 34px; padding: 0 6px; margin: -4px -2px; border-radius: 8px; }
+.tap:active { background: rgba(0, 0, 0, .06); }
+@media (min-width: 640px) { .tap { min-height: 28px; } }
+/* 탭 줄: 스크롤 막대는 숨기고 오른쪽 끝을 흐리게 해 더 있다는 것을 알린다 */
+.tab-strip { scrollbar-width: none; }
+.tab-strip::-webkit-scrollbar { display: none; }
+@media (max-width: 639px) { .tab-strip { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 28px; } }
+
+/* 🔗 학급살이 분석 열람 화면 (views/shareView.jsx) — 상담 때 보여 주는 읽기 전용 자료 */
+.sh-wrap { max-width: 920px; margin: 0 auto; padding: 16px 14px 60px; }
+.sh-gate { max-width: 380px; margin: 12vh auto 0; background: #fff; border-radius: 20px; padding: 28px 24px; box-shadow: 0 6px 24px rgba(0, 0, 0, .08); }
+.sh-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.sh-btn { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 2px solid #d1d5db; background: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.sh-btn.sh-on { background: #12805c; border-color: #12805c; color: #fff; }
+.sh-btn:focus-visible, .sh-tabs button:focus-visible { outline: 3px solid #2f6fde; outline-offset: 2px; }
+.sh-ask { background: #fff; border: 2px solid #d1d5db; border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+.sh-warn { background: #fff4d6; border-left: 6px solid #d99a00; padding: 8px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; color: #6b4a00; margin-bottom: 10px; }
+.sh-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.sh-tabs button { min-height: 38px; padding: 0 12px; border-radius: 999px; background: #e5e7eb; font-weight: 700; font-size: 14px; color: #374151; }
+.sh-tabs button[aria-current="true"] { background: #1f2937; color: #fff; }
+.sh-tabs button[data-tab="all"] { border-radius: 10px; }
+.sh-card { background: #fff; border-radius: 16px; padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0, 0, 0, .06); }
+.sh-sec { border-left: 5px solid; border-radius: 8px; padding: 8px 12px; }
+.sh-self { break-inside: avoid; }
+.sh-bar { flex: 1; height: 10px; border-radius: 5px; background: #e5e7eb; overflow: hidden; }
+.sh-bar i { display: block; height: 100%; background: #3daa6d; border-radius: 5px; }
+.sh-table { width: 100%; font-size: 14px; border-collapse: collapse; }
+.sh-table th, .sh-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff !important; }
+  .sh-wrap { max-width: none; padding: 0; }
+  .sh-page { break-after: page; }
+  .sh-page:last-child { break-after: auto; }
+  .sh-card { box-shadow: none; border: 1px solid #d1d5db; break-inside: avoid; }
+  .sh-sec, .sh-bar, .sh-bar i, .sh-warn { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

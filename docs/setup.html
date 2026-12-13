@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마음 쑥쑥 글쓰기 · 우리 반 만들기</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌱</text></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<style>
+:root{--bg:#f3f7ef;--ink:#1f2a1c;--mut:#5b6658;--card:#fff;--line:#dfe6d8;--sprout:#3f9a4a;--clay:#c8693a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Pretendard,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 16px 60px}
+h1{font:400 34px/1.15 Jua,sans-serif;margin:0 0 6px}
+h2{font:400 22px/1.3 Jua,sans-serif;margin:0 0 8px}
+.lead{color:var(--mut);margin:0 0 22px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 18px 16px;margin:0 0 14px}
+.step h2 span{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:var(--sprout);color:#fff;font-size:17px;margin-right:8px}
+ol,ul{padding-left:22px;margin:6px 0}
+li{margin:3px 0}
+code{background:#eef3ea;padding:1px 6px;border-radius:6px;font-size:14px}
+textarea,input{width:100%;font:15px/1.5 ui-monospace,Menlo,monospace;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:#fbfdf9}
+textarea{min-height:150px}
+textarea:focus,input:focus{outline:3px solid #a9d8a5;border-color:var(--sprout)}
+button{font:700 16px Pretendard,sans-serif;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--sprout);color:#fff;cursor:pointer}
+button.sub{background:#eef3ea;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.msg{font-weight:700;margin-top:8px}
+.bad{color:#b4321c}.good{color:var(--sprout)}
+.warn{background:#fff6e6;border:1px solid #f0d49a;border-radius:12px;padding:10px 12px;font-size:14px}
+#out{display:none}
+#url{font-size:13px;word-break:break-all}
+#qr{background:#fff;padding:10px;border-radius:12px;display:inline-block;margin-top:10px}
+a{color:#2a6fb3}
+</style>
+</head>
+<body>
+<main>
+  <h1>🌱 우리 반 마음 쑥쑥 글쓰기 만들기</h1>
+  <p class="lead">감정 기록·글쓰기·어휘·독해 앱을 우리 반 것으로 만들어요. 필요한 건 구글 계정 하나, 30분쯤. 서버나 설치는 없어요. 우리 반 기록은 선생님 Firebase에만 저장돼요.</p>
+
+  <section class="step">
+    <h2><span>1</span>Firebase 프로젝트 만들기</h2>
+    <ol>
+      <li><a href="https://console.firebase.google.com/" target="_blank" rel="noopener">Firebase 콘솔</a> → <b>프로젝트 추가</b> (이름 예: <code>maeum-우리반</code>, 애널리틱스는 꺼도 돼요)</li>
+      <li>왼쪽 <b>빌드 → Realtime Database</b> → 데이터베이스 만들기 → 위치 <b>싱가포르(asia-southeast1)</b> → <b>잠금 모드</b></li>
+      <li><b>규칙</b> 탭 → 있던 글을 모두 지우고 아래 [규칙 복사]로 복사한 것을 붙여 넣기 → <b>게시</b></li>
+    </ol>
+    <div class="row"><button type="button" id="copyRules">규칙 복사</button><span id="rulesMsg" class="msg"></span></div>
+  </section>
+
+  <section class="step">
+    <h2><span>2</span>로그인 켜기</h2>
+    <ol><li>왼쪽 <b>빌드 → Authentication</b> → 시작하기 → 로그인 방법에서 <b>익명</b>을 켜고 저장</li></ol>
+    <p class="warn">학생은 아이디·비밀번호로 들어오지만, 이 앱은 그 확인을 데이터베이스 규칙이 해요. 그래서 익명 로그인만 켜면 돼요.</p>
+  </section>
+
+  <section class="step">
+    <h2><span>3</span>AI 켜기 (피드백·어휘·독해·주제 만들기)</h2>
+    <ol>
+      <li>왼쪽 <b>AI Logic</b> → 시작하기 → <b>Gemini Developer API</b> 선택 (무료로 시작)</li>
+      <li>이어서 나오는 <b>App Check</b> 단계에서 웹 앱용 <b>reCAPTCHA v3</b>를 고르고, <a href="https://www.google.com/recaptcha/admin/create" target="_blank" rel="noopener">reCAPTCHA 관리 페이지</a>에서 사이트를 만들어요
+        <ul><li>유형: <b>점수 기반(v3)</b>, 도메인: <code id="domain">isbg9493-pixel.github.io</code></li><li><b>비밀 키</b>는 App Check 칸에, <b>사이트 키</b>는 아래 4단계 칸에 넣어요</li></ul></li>
+    </ol>
+    <p class="warn">이 단계를 건너뛰어도 감정·글쓰기·댓글·설문은 다 돼요. AI 단추만 '설정이 아직 안 끝났어요'라고 나와요.</p>
+  </section>
+
+  <section class="step">
+    <h2><span>4</span>우리 반 주소 만들기</h2>
+    <ol><li>⚙️ 프로젝트 설정 → 일반 → 아래쪽 <b>내 앱</b> → <code>&lt;/&gt;</code>(웹) → 이름 아무거나 → 앱 등록</li>
+      <li>나오는 <code>const firebaseConfig = { … }</code> 부분을 통째로 복사해서 붙여 넣기</li></ol>
+    <textarea id="cfg" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;…&quot;,&#10;  authDomain: &quot;…&quot;,&#10;  databaseURL: &quot;…&quot;,&#10;  …&#10;};"></textarea>
+    <label for="rk" style="display:block;font-weight:700;margin:10px 0 4px">reCAPTCHA 사이트 키 (3단계, 없으면 비워 두기)</label>
+    <input id="rk" autocomplete="off" placeholder="6Lc…">
+    <div class="row"><button type="button" id="make">우리 반 주소 만들기</button><span id="cfgMsg" class="msg"></span></div>
+  </section>
+
+  <section class="step" id="out">
+    <h2><span>5</span>선생님 비밀번호 만들고 시작하기</h2>
+    <ol>
+      <li>아래 주소를 <b>선생님 기기에서 먼저</b> 열어요 → 첫 화면 <b>선생님</b> → 쓰고 싶은 비밀번호(8자 이상) → "처음 쓰는 반이에요" 확인 → 비밀번호가 만들어져요</li>
+      <li>선생님 설정 → <b>학년도 관리</b>에서 학년도를 만들어요 (예: 2027)</li>
+      <li>학생 아이패드는 QR로 이 주소를 한 번 열면 다음부터는 기억해요. 학생이 다 가입하면 설정에서 <b>가입 닫기</b></li>
+    </ol>
+    <div id="url"></div>
+    <div class="row"><button type="button" id="copyUrl">주소 복사</button><a id="openUrl" target="_blank" rel="noopener"><button type="button" class="sub">열어 보기</button></a></div>
+    <div id="qr"></div>
+    <p class="warn">이 주소에는 비밀이 없어요(Firebase 연결 정보뿐). 우리 반 기록은 규칙과 비밀번호가 지켜요. 선생님 비밀번호는 다른 사람에게 알려 주지 마세요.</p>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+$('domain').textContent = location.host || 'isbg9493-pixel.github.io';
+const flash = (el, t, good) => { el.textContent = t; el.className = 'msg ' + (good ? 'good' : 'bad'); };
+$('copyRules').addEventListener('click', async () => {
+  try {
+    const r = await fetch('database.rules.json', { cache: 'no-store' });
+    const t = await r.text(); JSON.parse(t);
+    await navigator.clipboard.writeText(t);
+    flash($('rulesMsg'), '✅ 복사했어요. 규칙 탭에 붙여 넣고 게시하세요.', true);
+  } catch (e) { flash($('rulesMsg'), '복사하지 못했어요. 이 페이지 주소 끝을 database.rules.json 으로 바꿔 열고 전체 복사해 주세요.', false); }
+});
+function parseCfg(text) {
+  const keys = ['apiKey', 'authDomain', 'databaseURL', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'];
+  const o = {};
+  keys.forEach((k) => { const m = text.match(new RegExp(k + '\\s*["\']?\\s*:\\s*["\']([^"\']+)["\']')); if (m) o[k] = m[1].trim(); });
+  return o;
+}
+const b64 = (s) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+let url = '';
+$('make').addEventListener('click', () => {
+  const fb = parseCfg($('cfg').value);
+  if (!fb.apiKey || !fb.projectId) return flash($('cfgMsg'), 'firebaseConfig 를 찾지 못했어요. { } 부분까지 통째로 붙여 넣어 주세요.', false);
+  if (!fb.databaseURL) return flash($('cfgMsg'), 'databaseURL 이 없어요. 1단계에서 Realtime Database 를 먼저 만들고, 웹 앱 설정을 다시 복사해 주세요.', false);
+  const cfg = { firebase: fb, recaptchaKey: $('rk').value.trim() };
+  url = new URL('./', location.href).href + '?c=' + b64(JSON.stringify(cfg));
+  $('url').textContent = url; $('openUrl').href = url;
+  $('qr').innerHTML = '';
+  try { const q = qrcode(0, 'M'); q.addData(url); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 3, margin: 2, scalable: true }); $('qr').firstChild.style.width = '220px'; } catch (e) {}
+  $('out').style.display = 'block';
+  flash($('cfgMsg'), '✅ 만들었어요. 아래 5단계로 가세요.' + (cfg.recaptchaKey ? '' : ' (AI 키 없이 만들었어요)'), true);
+  $('out').scrollIntoView({ behavior: 'smooth' });
+});
+$('copyUrl').addEventListener('click', async () => { try { await navigator.clipboard.writeText(url); $('copyUrl').textContent = '✅ 복사됨'; } catch (e) {} });
+}
+</script>
+</body>
+</html>

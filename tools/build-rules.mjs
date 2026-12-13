@@ -1,0 +1,112 @@
+/**
+ * 보안 규칙 만들기: tools/rules.base.json(원본 GAS판 규칙) → database.rules.json (독립판)
+ *   node tools/build-rules.mjs
+ * 원본의 auth.token.role/y/sid 판단을 '기기 묶기(bind)' 판단으로 바꾸고, 독립판에 새로 생긴 칸 규칙을 더한다 (CLAUDE.md 2-4).
+ * database.rules.json 은 손으로 고치지 말고 이 파일을 고친다.
+ */
+import { readFileSync, writeFileSync } from 'fs';
+const here = new URL('.', import.meta.url);
+const base = JSON.parse(readFileSync(new URL('rules.base.json', here), 'utf8'));
+
+/* ── 판단식 ── */
+const TEACHER = "(auth != null && root.child('teachers/' + auth.uid).isString() && root.child('keys/teacher/' + root.child('teachers/' + auth.uid).val()).exists())";
+const B = "root.child('years/' + $y + '/bind/' + auth.uid)";
+const STU_ANY = `(auth != null && ${B}.child('sid').isString() && root.child('keys/s/' + $y + '/' + ${B}.child('sid').val() + '/' + ${B}.child('h').val()).exists())`;
+const STU = (sidVar) => `(${STU_ANY} && ${B}.child('sid').val() === ${sidVar})`;
+const MESID = `${B}.child('sid').val()`;
+
+/* ── 원본 식 바꾸기 (긴 것부터) ── */
+const SUBS = [
+  ["auth != null && auth.token.role === 'student' && auth.token.y === $y && auth.token.sid === $sid", STU('$sid')],
+  ["auth != null && auth.token.role === 'student' && auth.token.y === $y", STU_ANY],
+  ["auth != null && auth.token.role === 'teacher'", TEACHER],
+  ["auth != null && auth.token.y === $y", `(${STU_ANY} || ${TEACHER})`],
+  ["auth.token.role === 'teacher'", TEACHER],
+  ['auth.token.sid', MESID]
+];
+function sub(v) {
+  if (typeof v === 'string') { let s = v; for (const [a, b] of SUBS) s = s.split(a).join(b); if (/auth\.token/.test(s)) throw new Error('남은 auth.token: ' + s); return s; }
+  if (Array.isArray(v)) return v.map(sub);
+  if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v)) o[k] = sub(v[k]); return o; }
+  return v;
+}
+const R = sub(base);
+const rules = R.rules;
+delete rules.private;
+
+/* ── 새 칸: 로그인 (CLAUDE.md 2장) ── */
+const NO_TEACHER_YET = "!root.child('keys/teacher').exists()";
+const JOIN_OK = "root.child('meta/currentYear').val() === $y && root.child('years/' + $y + '/config/joinOpen').val() !== false";
+rules.pub = {
+  teacherSalt: { '.read': 'auth != null', '.write': `${TEACHER} || ${NO_TEACHER_YET}`, '.validate': 'newData.isString() && newData.val().length >= 8' },
+  salt: { $y: { '.write': TEACHER, $sid: {
+    '.read': 'auth != null',
+    '.write': `${TEACHER} || ${STU('$sid')} || (!data.exists() && ${JOIN_OK})`,
+    '.validate': 'newData.isString() && newData.val().length <= 64'   // 2026 에서 옮긴 아주 옛 계정은 salt 가 빈 글자일 수 있음
+  } } }
+};
+rules.keys = {
+  '.read': false,
+  teacher: { '.write': `${TEACHER} || ${NO_TEACHER_YET}`, $h: { '.validate': "newData.val() === true && $h.matches(/^[0-9a-f]{64}$/)" } },
+  s: { $y: { '.write': TEACHER, $sid: {
+    '.write': `${TEACHER} || ${STU('$sid')} || (!data.exists() && !root.child('pub/salt/' + $y + '/' + $sid).exists() && ${JOIN_OK})`,
+    $h: { '.validate': "newData.val() === true && $h.matches(/^[0-9a-f]{64}$/)" }
+  } } }
+};
+rules.teachers = { $uid: {
+  '.read': 'auth != null && auth.uid === $uid',
+  '.write': 'auth != null && auth.uid === $uid',
+  '.validate': "newData.isString() && newData.parent().parent().child('keys/teacher/' + newData.val()).exists()"
+} };
+
+/* ── years/$y 안 ── */
+const Y = rules.years.$y;
+Y.bind = { $uid: {
+  '.read': 'auth != null && auth.uid === $uid',
+  '.write': `auth != null && auth.uid === $uid && (!newData.exists() || root.child('meta/currentYear').val() === $y)`,
+  '.validate': "newData.hasChildren(['sid', 'h']) && newData.parent().parent().parent().parent().child('keys/s/' + $y + '/' + newData.child('sid').val() + '/' + newData.child('h').val()).exists()",
+  sid: { '.validate': 'newData.isString()' }, h: { '.validate': 'newData.isString()' }, $other: { '.validate': false }
+} };
+/* 가입: 학생 칸·명단을 처음 한 번 만들 수 있다. 비밀번호 바꾼 뒤 mustChange 를 끄는 것도 본인이 */
+const JOINING = `!data.exists() && !root.child('pub/salt/' + $y + '/' + $sid).exists() && ${JOIN_OK}`;
+Y.students.$sid['.write'] = JOINING;
+Y.students.$sid['.validate'] = "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length <= 20";
+Y.students.$sid.mustChange = { '.write': `${STU('$sid')} && newData.val() === false` };
+Y.roster.$sid = { '.write': JOINING, '.validate': "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length <= 20" };
+
+/* 오늘의 어휘·독해: 묶인 학생도 처음 한 번 만들 수 있고, 만들기 잠금을 잡을 수 있다 */
+Object.assign(Y.daily, { $d: { lv: { $lv: {
+  $kind: { '.write': `${STU_ANY} && !data.exists() && ($kind === 'vocab' || $kind === 'reading')` },
+  _lock: { $k: { '.write': STU_ANY } }
+} } } });
+/* 채점: 답(quizAns)은 한 번만 → 그 뒤에 결과(quiz·quizSummary)도 한 번만 */
+Y.quizAns = { $sid: {
+  '.read': STU('$sid'),
+  $d: { $kind: { '.write': `${STU('$sid')} && !data.exists()`, '.validate': "newData.hasChildren(['a', 'lv', 'at'])" } }
+} };
+Y.quiz.$sid.$d = { $kind: { '.write': `${STU('$sid')} && !data.exists() && root.child('years/' + $y + '/quizAns/' + $sid + '/' + $d + '/' + $kind).exists()` } };
+Y.quizSummary = { $d: { $kind: { $sid: { '.write': `${STU('$sid')} && !data.exists() && root.child('years/' + $y + '/quizAns/' + $sid + '/' + $d + '/' + $kind).exists()` } } } };
+Y.levels.$sid = Object.assign(Y.levels.$sid, {
+  auto: { '.write': STU('$sid'), '.validate': "newData.val() === 'lo' || newData.val() === 'mid' || newData.val() === 'hi'" },
+  pct: { '.write': STU('$sid'), '.validate': 'newData.isNumber()' },
+  n: { '.write': STU('$sid'), '.validate': 'newData.isNumber()' },
+  at: { '.write': STU('$sid'), '.validate': 'newData.isString()' }
+});
+
+/* 정답 든 원본: 선생님 + 그날 그 종류 답을 낸 학생만 읽기. 처음 만드는 기기는 쓰기(새로만) */
+const STU_ANY_Y = STU_ANY;
+rules.tdaily = { $y: {
+  '.read': TEACHER, '.write': TEACHER,
+  $d: { $lv: { $kind: {
+    '.read': `${STU_ANY_Y} && root.child('years/' + $y + '/quizAns/' + ${MESID} + '/' + $d + '/' + $kind).exists()`,
+    '.write': `${STU_ANY_Y} && !data.exists()`
+  } } }
+} };
+/* 어휘·독해 기록장 (낱말·제목만) */
+rules.logs = { $y: { '.read': `${STU_ANY} || ${TEACHER}`, '.write': TEACHER,
+  vocab: { $lv: { $d: { '.write': `${STU_ANY} && !data.exists()` } } },
+  reading: { $d: { $lv: { '.write': `${STU_ANY} && !data.exists()` } } }
+} };
+
+writeFileSync(new URL('../database.rules.json', here), JSON.stringify(R, null, 2) + '\n');
+console.log('database.rules.json 만듦', JSON.stringify(R).length, '글자');
