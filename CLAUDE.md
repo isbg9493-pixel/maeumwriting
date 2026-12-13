@@ -145,7 +145,7 @@ isMe($y,$sid) = meSid($y) === $sid
 ```
 npm install
 ./build.sh            # 규칙 만들기(tools/build-rules.mjs → database.rules.json, docs/ 에도 복사) + src → docs/assets
-sh test/flow-test.sh  # 가입·로그인·묶기·자기 것만·어휘 한 번 만들기·답 먼저 내기·채점·비번 초기화·선생님 비번·가입 닫기·담벼락·계정 삭제 (56개)
+sh test/flow-test.sh  # 가입·로그인·묶기·자기 것만·어휘 한 번 만들기·답 먼저 내기·채점·비번 초기화·선생님 비번·가입 닫기·담벼락·계정 삭제 (59개)
 ```
 - `test/rulesim.mjs` = 작은 규칙 흉내기(이 작업 환경에서 Firebase 에뮬레이터를 받을 수 없어서). 진짜 `database.rules.json` 을 그대로 읽어 판단한다.
 - `test/legacy/` = 원본 GAS판 화면 시험(가짜 GAS 전제, 아직 독립판으로 안 옮김).

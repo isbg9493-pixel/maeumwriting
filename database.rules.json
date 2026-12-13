@@ -23,11 +23,12 @@
             "lv": {
               "$lv": {
                 "$kind": {
-                  ".write": "(auth != null && root.child('years/' + $y + '/bind/' + auth.uid).child('sid').isString() && root.child('keys/s/' + $y + '/' + root.child('years/' + $y + '/bind/' + auth.uid).child('sid').val() + '/' + root.child('years/' + $y + '/bind/' + auth.uid).child('h').val()).exists()) && !data.exists() && ($kind === 'vocab' || $kind === 'reading')"
+                  ".write": "(auth != null && root.child('years/' + $y + '/bind/' + auth.uid).child('sid').isString() && root.child('keys/s/' + $y + '/' + root.child('years/' + $y + '/bind/' + auth.uid).child('sid').val() + '/' + root.child('years/' + $y + '/bind/' + auth.uid).child('h').val()).exists()) && !data.exists() && ($kind === 'vocab' || $kind === 'reading') && root.child('years/' + $y + '/daily/' + $d + '/lv/' + $lv + '/_lock/' + $kind + '/by').isString() && root.child('years/' + $y + '/daily/' + $d + '/lv/' + $lv + '/_lock/' + $kind + '/by').val().beginsWith(auth.uid + ':')"
                 },
                 "_lock": {
                   "$k": {
-                    ".write": "(auth != null && root.child('years/' + $y + '/bind/' + auth.uid).child('sid').isString() && root.child('keys/s/' + $y + '/' + root.child('years/' + $y + '/bind/' + auth.uid).child('sid').val() + '/' + root.child('years/' + $y + '/bind/' + auth.uid).child('h').val()).exists())"
+                    ".write": "(auth != null && root.child('years/' + $y + '/bind/' + auth.uid).child('sid').isString() && root.child('keys/s/' + $y + '/' + root.child('years/' + $y + '/bind/' + auth.uid).child('sid').val() + '/' + root.child('years/' + $y + '/bind/' + auth.uid).child('h').val()).exists())",
+                    ".validate": "newData.child('by').isString() && newData.child('by').val().beginsWith(auth.uid + ':') && newData.child('at').isNumber()"
                   }
                 }
               }
@@ -403,7 +404,7 @@
           "$lv": {
             "$kind": {
               ".read": "(auth != null && root.child('years/' + $y + '/bind/' + auth.uid).child('sid').isString() && root.child('keys/s/' + $y + '/' + root.child('years/' + $y + '/bind/' + auth.uid).child('sid').val() + '/' + root.child('years/' + $y + '/bind/' + auth.uid).child('h').val()).exists()) && root.child('years/' + $y + '/quizAns/' + root.child('years/' + $y + '/bind/' + auth.uid).child('sid').val() + '/' + $d + '/' + $kind).exists()",
-              ".write": "(auth != null && root.child('years/' + $y + '/bind/' + auth.uid).child('sid').isString() && root.child('keys/s/' + $y + '/' + root.child('years/' + $y + '/bind/' + auth.uid).child('sid').val() + '/' + root.child('years/' + $y + '/bind/' + auth.uid).child('h').val()).exists()) && !data.exists()"
+              ".write": "(auth != null && root.child('years/' + $y + '/bind/' + auth.uid).child('sid').isString() && root.child('keys/s/' + $y + '/' + root.child('years/' + $y + '/bind/' + auth.uid).child('sid').val() + '/' + root.child('years/' + $y + '/bind/' + auth.uid).child('h').val()).exists()) && !data.exists() && root.child('years/' + $y + '/daily/' + $d + '/lv/' + $lv + '/_lock/' + $kind + '/by').isString() && root.child('years/' + $y + '/daily/' + $d + '/lv/' + $lv + '/_lock/' + $kind + '/by').val().beginsWith(auth.uid + ':')"
             }
           }
         }

@@ -75,9 +75,11 @@ Y.students.$sid.mustChange = { '.write': `${STU('$sid')} && newData.val() === fa
 Y.roster.$sid = { '.write': JOINING, '.validate': "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length <= 20" };
 
 /* 오늘의 어휘·독해: 묶인 학생도 처음 한 번 만들 수 있고, 만들기 잠금을 잡을 수 있다 */
+/* 만들기 잠금을 잡은 기기만 학생용 자료·정답 원본을 쓸 수 있다 (다른 학생이 가짜 문제·가짜 정답을 먼저 써 넣는 것 막기) */
+const HOLDS_LOCK = (kind) => `root.child('years/' + $y + '/daily/' + $d + '/lv/' + $lv + '/_lock/' + ${kind} + '/by').isString() && root.child('years/' + $y + '/daily/' + $d + '/lv/' + $lv + '/_lock/' + ${kind} + '/by').val().beginsWith(auth.uid + ':')`;
 Object.assign(Y.daily, { $d: { lv: { $lv: {
-  $kind: { '.write': `${STU_ANY} && !data.exists() && ($kind === 'vocab' || $kind === 'reading')` },
-  _lock: { $k: { '.write': STU_ANY } }
+  $kind: { '.write': `${STU_ANY} && !data.exists() && ($kind === 'vocab' || $kind === 'reading') && ${HOLDS_LOCK('$kind')}` },
+  _lock: { $k: { '.write': STU_ANY, '.validate': "newData.child('by').isString() && newData.child('by').val().beginsWith(auth.uid + ':') && newData.child('at').isNumber()" } }
 } } } });
 /* 채점: 답(quizAns)은 한 번만 → 그 뒤에 결과(quiz·quizSummary)도 한 번만 */
 Y.quizAns = { $sid: {
@@ -99,7 +101,7 @@ rules.tdaily = { $y: {
   '.read': TEACHER, '.write': TEACHER,
   $d: { $lv: { $kind: {
     '.read': `${STU_ANY_Y} && root.child('years/' + $y + '/quizAns/' + ${MESID} + '/' + $d + '/' + $kind).exists()`,
-    '.write': `${STU_ANY_Y} && !data.exists()`
+    '.write': `${STU_ANY_Y} && !data.exists() && ${HOLDS_LOCK('$kind')}`
   } } }
 } };
 /* 어휘·독해 기록장 (낱말·제목만) */

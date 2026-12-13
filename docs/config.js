@@ -10,5 +10,5 @@ window.MAEUM_CONFIG = {
     messagingSenderId: "256534808293",
     appId: "1:256534808293:web:47a2c79bfb1217626af60c"
   },
-  recaptchaKey: ""   // App Check 용 reCAPTCHA Enterprise 키 (구글 클라우드 → 보안 → reCAPTCHA 에서 만든 웹 키)
+  recaptchaKey: "6Lf-5EUuAAAAABRRPYXvHOM0zctp56pnEshOo9ej"   // App Check 용 reCAPTCHA Enterprise 키 (구글 클라우드 → 보안 → reCAPTCHA 에서 만든 웹 키)
 };

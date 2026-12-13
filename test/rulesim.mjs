@@ -37,6 +37,7 @@ class Snap {
   hasChild(k) { return this.child(k).exists(); }
 }
 /* 규칙 글 → 함수 (=== 그대로, 문자열 matches 는 String.prototype 에 붙임) */
+if (!String.prototype.beginsWith) Object.defineProperty(String.prototype, 'beginsWith', { value: function (x) { return this.startsWith(x); } });
 if (!String.prototype.matches) Object.defineProperty(String.prototype, 'matches', { value: function (re) { return re.test(this); } });
 const cache = new Map();
 function compile(expr, vars) {

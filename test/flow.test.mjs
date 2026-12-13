@@ -53,6 +53,9 @@ await denied(fbSet('years/2027/moods/2027-03-02/minsu/comment', '선생님인 �
 await allowed(fbGet('years/2027/roster'), '민수: 친구 명단 읽기');
 
 console.log('\n[4] 오늘의 어휘: 한 번만 만들고, 답 내기 전엔 정답 못 봄');
+await denied(fbSet('tdaily/2027/2027-03-02/mid/vocab', { words: [] }), '민수: 잠금 없이 가짜 정답 원본 먼저 쓰기 거절');
+await denied(fbSet('years/2027/daily/2027-03-02/lv/mid/vocab', { words: [] }), '민수: 잠금 없이 가짜 문제 먼저 쓰기 거절');
+await denied(fbSet('years/2027/daily/2027-03-02/lv/mid/_lock/vocab', { by: 'someoneelse:1', at: 1 }), '민수: 남의 이름으로 잠금 잡기 거절');
 const d = '2027-03-02';
 const before = F.aiCalls || 0;
 const pubA = await allowed(SV.ensureDaily('2027', d, 'vocab', 'mid'), '민수: 오늘 어휘 열기(만들기)');
