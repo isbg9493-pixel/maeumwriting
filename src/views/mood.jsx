@@ -118,8 +118,9 @@ function MoodCheckIn({ userId, today, onComplete, th }) {
             value={reason}
             onChange={e => setReason(e.target.value)}
             placeholder="편하게 한 줄로 적어봐!"
-            className={`w-full p-4 rounded-2xl border-2 ${cs.border} h-20 resize-none focus:outline-none mb-6`}
+            className={`w-full p-4 rounded-2xl border-2 ${cs.border} h-20 resize-none focus:outline-none mb-2`}
           />
+          <p className="text-xs text-gray-400 mb-6">🔒 내 마음과 이유는 선생님만 봐요. (체크보드 출석부에도 선생님만 보이게 전해져요)</p>
 
           <button
             type="button"

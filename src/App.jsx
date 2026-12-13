@@ -15,7 +15,7 @@ import { SurveyForm } from './views/survey.jsx';
 import { WallView } from './views/wall.jsx';
 import { runAction, setSession, clearSession, loadMeta, getViewYear, setViewYear, getMeta, notiKey } from './lib/api.js';
 import { focusEl } from './lib/focus.js';
-import { initMkl, award, stopMkl } from './lib/mkl.js';
+import { initMkl, award, stopMkl, postMood } from './lib/mkl.js';
 import { MklChip } from './components/mklLink.jsx';
 import { rulesBand } from './views/standalone.jsx';
 import { needTeacherSetup, createTeacherPassword, TEACHER_MIN, applyPendingPin } from './lib/server.js';
@@ -114,6 +114,7 @@ function App() {
   const MKL_ACT = { saveMood: (p) => ['mood', p.date, '오늘 마음 기록'], submitVocabQuiz: (p) => ['vocab', p.date, '오늘의 어휘'], submitReadingQuiz: (p) => ['reading', p.date, '오늘의 독해'],
     saveWriting: (p) => ['writing', p.date + '_' + p.type, ((WRITING_TYPES[p.type] && WRITING_TYPES[p.type].title) || '글') + ' 제출'] };
   const mklAfter = (action, p) => {
+    if (action === 'saveMood') postMood(p).catch(() => {});   // 💭 감정 출석 → 체크보드 출석부(선생님만 봄)
     if (!MKL_ACT[action]) return;
     const [kind, key, why] = MKL_ACT[action](p);
     award(kind, key, why).then((m) => { if (m) setTimeout(() => alertMsg(m), 1500); }).catch(() => {});

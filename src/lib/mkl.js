@@ -13,7 +13,7 @@ import { savePinKey } from './server.js';
 import { MKL_REWARDS } from './constants.js';
 
 // 엔진 bank-client 판 번호 — 주소에 붙여 아이패드가 예전 파일(캐시)을 쓰지 않게 한다. 엔진의 bank-client 를 고치면 함께 올린다
-const BANK_CLIENT_V = '1.6';
+const BANK_CLIENT_V = '1.7';   // 1.7: 💭 감정 출석 postMood
 const ENGINE = [new URL('../wonri-engine/v1/', location.href).href, 'https://isbg9493-pixel.github.io/wonri-engine/v1/'];
 // esbuild 가 묶지 않도록 브라우저의 import() 를 그대로 쓴다
 const dynImport = new Function('u', 'return import(u)');
@@ -49,6 +49,7 @@ export async function initMkl({ y, sid }) {
     // 이 계정이 연결했던 체크보드 번호와 이 기기의 체크보드 로그인이 같을 때만 바로 적립 (같은 기기를 여러 명이 써도 안전)
     if (cur && M.link && cur === M.link) {
       await M.hub.start(cur); M.hub.onChange(emit); M.status = 'ok';
+      syncTodayMood();   // 연결 전에 기록한 오늘 마음도 체크보드 출석부로
     } else M.status = 'need';
   } catch (e) {
     console.warn('[mkl] 연결 실패', e);
@@ -80,6 +81,7 @@ export async function linkHub(hubSid, pin, create) {
   await saveLink(hubSid);
   savePinKey(M.y, M.sid, hubSid, pin).catch((e) => console.warn('[mkl] 4자리 로그인 열쇠 저장 실패', e));   // 독립판: 다음부터 4자리로 로그인
   await M.hub.start(hubSid); M.hub.onChange(emit); M.status = 'ok'; emit();
+  syncTodayMood();
   return { ok: true };
 }
 
@@ -94,6 +96,24 @@ export async function award(kind, key, why) {
   if (r.reason === 'cap') return '오늘 마음 쑥쑥 MKL은 다 모았어요 💰';
   if (r.reason === 'denied') return 'MKL 저장이 안 됐어요. 선생님께 말씀드려요.';
   return '';
+}
+
+/**
+ * 💭 감정 출석 → 체크보드 출석부 (엔진 v1.7 postMood, 2026-12-13)
+ *  오늘 마음(계열·감정·강도·이유)을 체크보드 mood/{날짜}/{체크보드 번호} 에 적는다. 체크보드 선생님 화면에서만 보인다(학생은 못 읽음).
+ *  체크보드와 연결 안 된 학생·규칙이 옛것이면 조용히 넘어간다(마음 쑥쑥 기록은 그대로).
+ */
+export async function postMood(p) {
+  if (M.status !== 'ok' || !M.hub || typeof M.hub.postMood !== 'function' || !p || !p.category) return false;
+  return M.hub.postMood(p.date, { c: p.category, e: p.emotion, i: p.intensity, r: p.reason }).catch(() => false);
+}
+/** 연결된 순간: 오늘 이미 기록한 마음이 있으면 한 번 보낸다(기록한 뒤에 연결한 학생) */
+async function syncTodayMood() {
+  try {
+    const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const m = await fbGet('years/' + M.y + '/moods/' + day + '/' + M.sid);
+    if (m && m.category) await postMood({ date: day, category: m.category, emotion: m.emotion, intensity: m.intensity, reason: m.reason });
+  } catch (e) { /* 조용히 */ }
 }
 
 /* ───── 🔢 체크보드 비밀번호로 로그인 (로그인 화면에서, 마음 쑥쑥 로그인 전) ───── */
