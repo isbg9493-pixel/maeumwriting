@@ -7,7 +7,7 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously, signOut, onAuthStateChanged } from 'firebase/auth';
 import { getDatabase, ref, get, set, update, remove, push, child, runTransaction } from 'firebase/database';
-import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, ReCaptchaV3Provider } from 'firebase/app-check';
 
 /* ───── 설정 읽기 ───── */
 function b64dec(s) {
@@ -38,10 +38,12 @@ export const CONFIG = CFG;
 export const CONFIG_OK = !!(CFG.firebase && CFG.firebase.apiKey && CFG.firebase.databaseURL);
 
 export const app = CONFIG_OK ? initializeApp(CFG.firebase) : null;
-/* App Check: reCAPTCHA v3 사이트 키가 있을 때만 (AI Logic 보호). 없으면 AI만 안 되고 나머지는 그대로 */
+/* App Check: reCAPTCHA 키가 있을 때만 (AI Logic 보호). 없으면 AI만 안 되고 나머지는 그대로.
+   기본은 reCAPTCHA Enterprise(구글 클라우드에서 만든 키). 예전 v3(클래식) 키는 recaptchaType:'v3' 일 때만 — 클래식은 새로 못 만든다 */
 export const APPCHECK_ON = !!(app && CFG.recaptchaKey);
 if (APPCHECK_ON) {
-  try { initializeAppCheck(app, { provider: new ReCaptchaV3Provider(CFG.recaptchaKey), isTokenAutoRefreshEnabled: true }); } catch (e) { console.warn('App Check', e); }
+  const Provider = CFG.recaptchaType === 'v3' ? ReCaptchaV3Provider : ReCaptchaEnterpriseProvider;
+  try { initializeAppCheck(app, { provider: new Provider(CFG.recaptchaKey), isTokenAutoRefreshEnabled: true }); } catch (e) { console.warn('App Check', e); }
 }
 export const auth = app ? getAuth(app) : null;
 export const db = app ? getDatabase(app) : null;

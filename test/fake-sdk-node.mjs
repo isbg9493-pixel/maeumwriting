@@ -4,6 +4,7 @@ const G = globalThis.__FAKE;   // { db: makeDb(...), users: {}, current: {uid}, 
 export const initializeApp = () => ({});
 export const initializeAppCheck = () => ({});
 export class ReCaptchaV3Provider { constructor() {} }
+export class ReCaptchaEnterpriseProvider { constructor() {} }
 export const getAuth = () => ({ get currentUser() { return G.current; } });
 export async function signInAnonymously() { G.current = { uid: 'u' + (++G.seq) }; return { user: G.current }; }
 export async function signOut() { G.current = null; }
