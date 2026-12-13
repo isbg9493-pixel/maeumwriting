@@ -1,6 +1,6 @@
 /* 마음 쑥쑥 글쓰기 — 원본 index.html에서 옮김 */
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { AiStatus, JoinSetting, TopicDbSetting, ImportOld } from './standalone.jsx';
+import { AiStatus, JoinSetting, TopicDbSetting, ImportOld, RulesBox } from './standalone.jsx';
 import { THEMES, WRITING_TYPES, MOOD_CATEGORIES, CATEGORY_STYLES, INTENSITY_LABELS, fmtDate, parseYMD, addDays, formatDateTime } from '../lib/constants.js';
 import { DateSelector } from '../components/common.jsx';
 import { loadMeta, saveMeta, runAction } from '../lib/api.js';
@@ -671,6 +671,7 @@ function TeacherDashboard({ viewYear, onChangeYear, getMeta, callAPI, teacherSet
         {activeTab === 'settings' && (
           <div>
             <h3 className="text-xl font-bold mb-4">🧩 우리 반 연결</h3>
+            <RulesBox />
             <AiStatus />
             <JoinSetting callAPI={callAPI} alertMsg={alertMsg} />
             <TopicDbSetting callAPI={callAPI} alertMsg={alertMsg} />

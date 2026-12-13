@@ -17,6 +17,7 @@ import { runAction, setSession, clearSession, loadMeta, getViewYear, setViewYear
 import { focusEl } from './lib/focus.js';
 import { initMkl, award, stopMkl } from './lib/mkl.js';
 import { MklChip } from './components/mklLink.jsx';
+import { rulesBand } from './views/standalone.jsx';
 import { needTeacherSetup, createTeacherPassword, TEACHER_MIN, applyPendingPin } from './lib/server.js';
 import { CONFIG_OK, logout as fbLogout, watchAuth, whoAmI, fbGet } from './lib/firebase.js';
 
@@ -177,6 +178,7 @@ function App() {
     return res.user;
   };
   const enterTeacher = async () => {
+    rulesBand();   // 🛡️ 규칙이 옛것이면 화면 위에 띠
     await loadMeta();
     setViewYearState(getViewYear());
     loadHidden();

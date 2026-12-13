@@ -5,8 +5,10 @@
  *  - 📥 2026 기록 가져오기 (원본 Firebase JSON 내보내기 파일)
  *  - 🤖 AI 연결 상태
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AI_READY } from '../lib/ai.js';
+import { CONFIG, fbGet } from '../lib/firebase.js';
+import '../lib/rules-card.js';
 import { inspectExport, importYear, alreadyImported } from '../lib/importOld.js';
 
 const box = 'p-6 rounded-2xl border mb-8 space-y-3';
@@ -109,4 +111,15 @@ export function ImportOld({ alertMsg, onDone }) {
       )}
     </div>
   );
+}
+
+/* 🛡️ 보안 규칙: 게시된 규칙이 최신인지 + 복사 + Firebase 콘솔 바로가기 (lib/rules-card.js)
+   규칙을 바꾸면 tools/build-rules.mjs 의 RULES_VER 와 아래 값을 함께 올린다 */
+export const RULES_VER = 'r20261213a';
+const rcOpts = (card) => ({ ver: RULES_VER, projectId: (CONFIG.firebase || {}).projectId, dbURL: (CONFIG.firebase || {}).databaseURL, card, get: (p) => fbGet(p) });
+export function rulesBand() { try { if (window.RulesCard) window.RulesCard.mount(rcOpts(null)); } catch (e) {} }
+export function RulesBox() {
+  const ref = useRef(null);
+  useEffect(() => { if (ref.current && window.RulesCard) window.RulesCard.mount(rcOpts(ref.current)); }, []);
+  return <div ref={ref} className="mb-8" />;
 }

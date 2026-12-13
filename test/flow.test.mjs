@@ -184,5 +184,10 @@ ok((await fbGet('years/2026/writings/yuna/w9/final')) === '옛 글', '유나: �
 await allowed(SV.studentLogin({ id: 'oldkid', pw: 'plain11' }), '아주 옛 계정(비밀번호 글자 저장)도 로그인');
 dev('T1'); await fbSet('meta/currentYear', '2027');
 
+console.log('\n[9] 🛡️ 규칙 버전 표시');
+dev('Z'); await SV.currentYear().catch(() => {});
+await allowed(fbGet('_rv/r20261213a'), '지금 규칙 버전 칸은 읽힘 (관리자 화면 ✅)');
+await denied(fbGet('_rv/r20000101a'), '다른 버전 칸은 거절 (옛 규칙이면 ⚠️)');
+
 console.log('\n결과: ' + pass + '개 통과, ' + fail + '개 실패');
 process.exit(fail ? 1 : 0);

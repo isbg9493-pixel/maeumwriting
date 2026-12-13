@@ -120,5 +120,9 @@ rules.logs = { $y: { '.read': `${STU_ANY} || ${TEACHER}`, '.write': TEACHER,
   reading: { $d: { $lv: { '.write': `${STU_ANY} && !data.exists()` } } }
 } };
 
+/* 🛡️ 규칙 버전 표시: 관리자 화면(views/standalone.jsx RULES_VER)이 이 칸이 읽히는지로 '최신 규칙'인지 안다. 규칙을 바꾸면 둘 다 올린다 */
+export const RULES_VER = 'r20261213a';
+rules._rv = { $v: { '.read': "$v === '" + RULES_VER + "'", '.write': false } };
+
 writeFileSync(new URL('../database.rules.json', here), JSON.stringify(R, null, 2) + '\n');
 console.log('database.rules.json 만듦', JSON.stringify(R).length, '글자');

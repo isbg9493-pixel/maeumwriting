@@ -159,7 +159,7 @@ hubmap/{y}/{hub}/{sid} = true   체크보드 번호 → 학생 (규칙: 그 학�
 ```
 npm install
 ./build.sh            # 규칙 만들기(tools/build-rules.mjs → database.rules.json, docs/ 에도 복사) + src → docs/assets
-sh test/flow-test.sh  # 가입·로그인·묶기·자기 것만·어휘 한 번 만들기·답 먼저 내기·채점·비번 초기화·선생님 비번·가입 닫기·담벼락·계정 삭제 (90개 — 4자리 로그인·2026 옮기기 포함)
+sh test/flow-test.sh  # 가입·로그인·묶기·자기 것만·어휘 한 번 만들기·답 먼저 내기·채점·비번 초기화·선생님 비번·가입 닫기·담벼락·계정 삭제 (92개 — 4자리 로그인·2026 옮기기·규칙 버전 포함)
 ```
 - `test/rulesim.mjs` = 작은 규칙 흉내기(이 작업 환경에서 Firebase 에뮬레이터를 받을 수 없어서). 진짜 `database.rules.json` 을 그대로 읽어 판단한다.
 - `test/legacy/` = 원본 GAS판 화면 시험(가짜 GAS 전제, 아직 독립판으로 안 옮김).
@@ -173,3 +173,7 @@ sh test/flow-test.sh  # 가입·로그인·묶기·자기 것만·어휘 한 번
 - 선생님 설정 맨 위 '🧩 우리 반 연결'(`views/standalone.jsx`): 🤖 AI 연결 상태 · 🚪 가입 열기/닫기 · 📚 주제 DB 넣기 · 📥 예전 기록 가져오기
 - 선생님 로그인: 새 반(선생님 비밀번호 없음)이면 넣은 비밀번호로 만들지 묻는다(App.jsx `handleAuth`)
 - 체크보드 4자리 로그인: 원본 화면 그대로. `hubCode` 는 `years/{y}/config/mklHub`(로그인 전에도 읽기 허용)
+
+## 14. 🛡️ 보안 규칙 도우미 (2026-12-13, `src/lib/rules-card.js` — 자체개발앱 공용)
+- 선생님 설정 맨 위 카드: 게시된 규칙이 최신인지(`_rv/{버전}` 읽기) · [📋 규칙 복사] · [🔥 Firebase 규칙 열기](이 프로젝트 규칙 화면으로 바로) · 다시 확인. 옛 규칙이면 선생님 화면 위에 띠(`rulesBand`).
+- **규칙을 바꿀 때**: `tools/build-rules.mjs` 의 `RULES_VER` 와 `views/standalone.jsx` 의 `RULES_VER` 를 **같이** 올린다 → 선생님 화면이 ⚠️ 를 띄움.
