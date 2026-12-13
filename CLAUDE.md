@@ -76,7 +76,7 @@ isMe($y,$sid) = meSid($y) === $sid
 - `src/lib/ai.js` 하나만 `firebase/ai` 를 부른다. `callGemini(prompt, {json:true})` → 원본 GAS `callGemini` 와 같은 결과 모양.
 - 모델: `gemini-2.5-flash` (설정 `config.aiModel` 로 바꿀 수 있게).
 - 프롬프트는 원본 `gas/Code.gs` 의 것을 **글자 그대로** `src/lib/prompts.js` 로 옮긴다(피드백·어휘·독해·주제·복습).
-- **App Check**: reCAPTCHA v3 사이트 키를 config 에 넣으면 켠다. 없으면 AI 단추에 "선생님 설정이 아직 안 끝났어요" 안내. (2026-07부터 AI Logic 은 App Check 를 기본으로 요구)
+- **App Check**: reCAPTCHA Enterprise 키 ID 를 config 의 recaptchaKey 에 넣으면 켠다(옛 v3 키는 recaptchaType:"v3"). 없으면 AI 단추에 "선생님 설정이 아직 안 끝났어요" 안내. (2026-07부터 AI Logic 은 App Check 를 기본으로 요구)
 - 개인정보: AI 로 가는 것은 원본과 같다 — 학생이 쓴 글(피드백), 학년·수준. **설문 응답은 절대 보내지 않는다.**
 
 ## 4. 오늘의 어휘·독해 (만들기·잠금)
@@ -112,7 +112,7 @@ isMe($y,$sid) = meSid($y) === $sid
 ## 7. 다른 선생님용 설치 (`docs/setup.html`)
 1. Firebase 프로젝트 만들기 → Realtime Database(싱가포르, 잠금 모드) → 규칙 붙여넣기(페이지에 복사 단추)
 2. Authentication → **익명** 켜기
-3. AI Logic → Gemini Developer API 시작하기 → App Check(reCAPTCHA v3) 사이트 키 만들기
+3. AI Logic → Gemini Developer API 시작하기 → App Check(reCAPTCHA Enterprise 키 — 클래식 v3 는 새로 못 만듦) 만들기
 4. 웹 앱 등록 → `firebaseConfig` 를 setup 칸에 붙여넣기 + reCAPTCHA 사이트 키
 5. 첫 선생님 비밀번호 만들기 → **우리 반 주소**가 나온다: `…/maeumwriting/?c={설정을 줄인 글자}`
    - 앱은 `?c=` 를 읽어 기기에 저장(`ms_cfg`)하고 주소창에서 지운다. 그 뒤엔 그냥 `…/maeumwriting/` 로 들어와도 됨.
