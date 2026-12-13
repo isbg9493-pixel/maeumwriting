@@ -142,9 +142,16 @@ ok((await whoAmI()) === null, '4자리로 들어온 기기도 권한 잃음');
 dev('H');
 await denied(SV.hubLogin({ hubSid: 's07', pin: '4321' }), '초기화 뒤 옛 4자리 거절');
 const r2 = await allowed(SV.studentLogin({ id: 'haneul', pw: '1234' }), '하늘: 아이디로 다시 로그인');
-ok(r2 && (await SV.applyPendingPin('2027', 'haneul')) === true, '방금 실패한 4자리로 열쇠 다시 만듦 (pending)');
+ok(r2 && (await SV.applyPendingPin('2027', 'haneul')) === 'key', '방금 실패한 4자리로 열쇠 다시 만듦 (pending)');
 await logout();
 await allowed(SV.hubLogin({ hubSid: 's07', pin: '4321' }), '다시 4자리로 로그인');
+dev('J');
+await denied(SV.hubLogin({ hubSid: 's11', pin: '5555' }), '연결 안 한 친구: 4자리 → 아이디로 한 번 안내');
+await allowed(SV.register({ id: 'doyun', pw: 'dddd', name: '도윤' }), '도윤 가입(아이디)');
+ok((await SV.applyPendingPin('2027', 'doyun')) === 'linked', '아이디로 들어오면 MKL 연결 + 4자리 열쇠 자동');
+ok((await fbGet('years/2027/mkl/doyun/hub')) === 's11', '도윤 MKL 연결 = s11');
+await logout();
+await allowed(SV.hubLogin({ hubSid: 's11', pin: '5555' }), '도윤: 다음부터 4자리로 바로');
 
 console.log('\n[8] 2026 기록 옮기기 (예전 앱 JSON)');
 dev('T1');

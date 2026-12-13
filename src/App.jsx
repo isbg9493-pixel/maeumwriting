@@ -138,8 +138,13 @@ function App() {
   // 🆕 로그인 직후 필요한 데이터를 받아와서 화면을 결정 (강제 비번 변경을 마친 뒤에도 재사용)
   const proceedAfterLogin = async (uid) => {
     loadHidden();
-    whoAmI().then((me) => { if (me && me.role === 'student') return applyPendingPin(me.y, me.sid).then((ok) => { if (ok) alertMsg('🔢 다음부터 체크보드 비밀번호 4자리로 들어올 수 있어요.'); }); }).catch(() => {});
-    whoAmI().then((me) => { if (me && me.role === 'student') initMkl({ y: me.y, sid: me.sid }); }).catch(() => {});
+    /* 4자리로 실패하고 아이디로 들어온 경우: 4자리 열쇠(필요하면 MKL 연결까지) 만든 뒤에 MKL 시작 */
+    whoAmI().then(async (me) => {
+      if (!me || me.role !== 'student') return;
+      const r = await applyPendingPin(me.y, me.sid).catch(() => false);
+      if (r) alertMsg(r === 'linked' ? '💰 체크보드와 연결했어요! 다음부터 체크보드 비밀번호 4자리로 들어올 수 있어요.' : '🔢 다음부터 체크보드 비밀번호 4자리로 들어올 수 있어요.', null, true);
+      initMkl({ y: me.y, sid: me.sid });
+    }).catch(() => {});
     // 기존엔 checkTodayStatus → getSettings → getVocabStatus → getReadingStatus로 최대 4번 왕복했는데,
     // 로그인 직후 필요한 데이터를 서버에서 한 번에 묶어서 받아옴 (왕복 1회)
     const bundle = await callAPI('getLoginBundle', { userId: uid, date: today });

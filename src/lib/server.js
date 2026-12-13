@@ -193,15 +193,19 @@ export async function applyPendingPin(y, sid) {
   let p = null; try { p = JSON.parse(sessionStorage.getItem(PENDING) || 'null'); sessionStorage.removeItem(PENDING); } catch (e) {}
   if (!p || Date.now() - p.at > 15 * 60000) return false;
   const link = await fbGet('years/' + y + '/mkl/' + sid + '/hub').catch(() => null);
-  if (link !== p.hub) return false;
-  return savePinKey(y, sid, p.hub, p.pin).catch(() => false);
+  /* 아직 MKL 연결이 없는 친구: 방금 체크보드가 이 4자리를 확인했고(그 체크보드 이름의 주인), 지금 아이디·비밀번호도 맞혔으니
+     같은 사람 → 연결까지 한 번에 해 준다. 다른 체크보드 이름과 이미 연결돼 있으면 건드리지 않는다 */
+  if (!link) {
+    try { await fbSet('years/' + y + '/mkl/' + sid, { hub: p.hub }); } catch (e) { return false; }
+  } else if (link !== p.hub) return false;
+  return savePinKey(y, sid, p.hub, p.pin).then(() => (link ? 'key' : 'linked')).catch(() => false);
 }
 export async function hubLogin(p) {
   const y = await currentYear(), hub = String(p.hubSid || ''), pin = String(p.pin || '');
   if (!/^s[0-9]{2,3}$/.test(hub) || !/^[0-9]{4}$/.test(pin)) throw new Error('체크보드 로그인 정보가 없어요. 다시 해 주세요.');
   const map = (await fbGet('hubmap/' + y + '/' + hub)) || {};
   const sids = Object.keys(map);
-  const first = '처음 한 번은 아이디로 로그인해서 💰 MKL 연결을 해 주세요. 그다음부터 비밀번호 4자리로 들어올 수 있어요.';
+  const first = '처음 한 번만 아이디·비밀번호로 들어와 줘. 그러면 이 4자리가 자동으로 연결돼서 다음부터는 4자리로 바로 들어올 수 있어요. (15분 안에)';
   if (!sids.length) { rememberPendingPin(hub, pin); throw new Error(first); }
   if (sids.length > 1) throw new Error('이 체크보드 이름이 글쓰기 계정 여러 개와 연결돼 있어요. 선생님께 말씀드려요.');
   const sid = sids[0];
