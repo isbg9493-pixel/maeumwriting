@@ -11,7 +11,9 @@ const base = JSON.parse(readFileSync(new URL('rules.base.json', here), 'utf8'));
 /* ── 판단식 ── */
 const TEACHER = "(auth != null && root.child('teachers/' + auth.uid).isString() && root.child('keys/teacher/' + root.child('teachers/' + auth.uid).val()).exists())";
 const B = "root.child('years/' + $y + '/bind/' + auth.uid)";
-const STU_ANY = `(auth != null && ${B}.child('sid').isString() && root.child('keys/s/' + $y + '/' + ${B}.child('sid').val() + '/' + ${B}.child('h').val()).exists())`;
+/* 열쇠 둘 중 하나: 비밀번호(keys/s) 또는 체크보드 4자리(keys/pin) */
+const KEY_OK = (rootExpr, sidExpr, hExpr) => `(${rootExpr}.child('keys/s/' + $y + '/' + ${sidExpr} + '/' + ${hExpr}).exists() || ${rootExpr}.child('keys/pin/' + $y + '/' + ${sidExpr} + '/' + ${hExpr}).exists())`;
+const STU_ANY = `(auth != null && ${B}.child('sid').isString() && ${KEY_OK('root', B + ".child('sid').val()", B + ".child('h').val()")})`;
 const STU = (sidVar) => `(${STU_ANY} && ${B}.child('sid').val() === ${sidVar})`;
 const MESID = `${B}.child('sid').val()`;
 
@@ -53,6 +55,13 @@ rules.keys = {
     $h: { '.validate': "newData.val() === true && $h.matches(/^[0-9a-f]{64}$/)" }
   } } }
 };
+/* 🔢 체크보드 4자리 로그인 (2-6) */
+rules.pub.pinSalt = { $y: { '.write': TEACHER, $sid: { '.read': 'auth != null', '.write': `${TEACHER} || ${STU('$sid')}`, '.validate': 'newData.isString() && newData.val().length <= 64' } } };
+rules.keys.pin = { $y: { '.write': TEACHER, $sid: { '.write': `${TEACHER} || ${STU('$sid')}`, $h: { '.validate': "newData.val() === true && $h.matches(/^[0-9a-f]{64}$/)" } } } };
+rules.hubmap = { $y: { '.write': TEACHER, $hub: { '.read': 'auth != null', $sid: {
+  '.write': `${TEACHER} || ${STU('$sid')}`,
+  '.validate': "newData.val() === true && $hub.matches(/^s[0-9]{2,3}$/) && newData.parent().parent().parent().parent().child('years/' + $y + '/mkl/' + $sid + '/hub').val() === $hub"
+} } } };
 rules.teachers = { $uid: {
   '.read': 'auth != null && auth.uid === $uid',
   '.write': 'auth != null && auth.uid === $uid',
@@ -64,7 +73,7 @@ const Y = rules.years.$y;
 Y.bind = { $uid: {
   '.read': 'auth != null && auth.uid === $uid',
   '.write': `auth != null && auth.uid === $uid && (!newData.exists() || root.child('meta/currentYear').val() === $y)`,
-  '.validate': "newData.hasChildren(['sid', 'h']) && newData.parent().parent().parent().parent().child('keys/s/' + $y + '/' + newData.child('sid').val() + '/' + newData.child('h').val()).exists()",
+  '.validate': "newData.hasChildren(['sid', 'h']) && " + KEY_OK('newData.parent().parent().parent().parent()', "newData.child('sid').val()", "newData.child('h').val()"),
   sid: { '.validate': 'newData.isString()' }, h: { '.validate': 'newData.isString()' }, $other: { '.validate': false }
 } };
 /* 가입: 학생 칸·명단을 처음 한 번 만들 수 있다. 비밀번호 바꾼 뒤 mustChange 를 끄는 것도 본인이 */
@@ -72,6 +81,7 @@ const JOINING = `!data.exists() && !root.child('pub/salt/' + $y + '/' + $sid).ex
 Y.students.$sid['.write'] = JOINING;
 Y.students.$sid['.validate'] = "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length <= 20";
 Y.students.$sid.mustChange = { '.write': `${STU('$sid')} && newData.val() === false` };
+Y.config.mklHub = { '.read': 'auth != null' };   // 로그인 전 화면이 4자리 단추를 보일지 정하려고 (연결 코드는 비밀 아님)
 Y.roster.$sid = { '.write': JOINING, '.validate': "newData.hasChildren(['name']) && newData.child('name').isString() && newData.child('name').val().length <= 20" };
 
 /* 오늘의 어휘·독해: 묶인 학생도 처음 한 번 만들 수 있고, 만들기 잠금을 잡을 수 있다 */

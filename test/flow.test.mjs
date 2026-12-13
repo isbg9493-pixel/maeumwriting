@@ -10,7 +10,7 @@ import { importYear, inspectExport } from '../src/lib/importOld.js';
 const F = globalThis.__FAKE;
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) { pass++; console.log('  ✓ ' + m); } else { fail++; console.log('  ✗ ' + m); } };
-async function denied(p, m) { try { await p; ok(false, m + ' (거절돼야 하는데 됨)'); } catch (e) { ok(/PERMISSION|틀렸|없어요|할 수 없|이미|권한|이상으로/.test(e.message), m + ' → ' + e.message.slice(0, 50)); } }
+async function denied(p, m) { try { await p; ok(false, m + ' (거절돼야 하는데 됨)'); } catch (e) { ok(/PERMISSION|틀렸|없어요|할 수 없|이미|권한|이상으로|바뀐|처음 한 번/.test(e.message), m + ' → ' + e.message.slice(0, 50)); } }
 async function allowed(p, m) { try { const r = await p; ok(true, m); return r; } catch (e) { ok(false, m + ' → ' + e.message); } }
 const dev = (n) => globalThis.__dev(n);
 
@@ -116,6 +116,35 @@ await allowed(SV.deleteStudentAccount({ year: '2027', userId: 'jiwoo' }), '선�
 ok((await fbGet('years/2027/students/jiwoo')) === null && (await fbGet('pub/salt/2027/jiwoo')) === null, '지우 기록·salt 지워짐');
 dev('B');
 ok((await whoAmI()) === null, '지우 기기: 권한 잃음');
+
+console.log('\n[7-2] 🔢 체크보드 4자리 로그인');
+globalThis.sessionStorage = globalThis.sessionStorage || { _m: {}, getItem(k) { return this._m[k] ?? null; }, setItem(k, v) { this._m[k] = String(v); }, removeItem(k) { delete this._m[k]; } };
+dev('T1'); await fbSet('years/2027/config/joinOpen', true);
+dev('E');
+await allowed(SV.register({ id: 'haneul', pw: 'hhhh', name: '하늘' }), '하늘 가입');
+await allowed(fbSet('years/2027/mkl/haneul', { hub: 's07' }), '하늘: MKL 연결(체크보드 s07)');
+await allowed(SV.savePinKey('2027', 'haneul', 's07', '4321'), '하늘: 4자리 열쇠 저장');
+await denied(fbSet('hubmap/2027/s08/haneul', true), '하늘: 연결 안 한 체크보드 번호로 지도 쓰기 거절');
+await logout();
+dev('F');
+await denied(SV.hubLogin({ hubSid: 's07', pin: '1111' }), '틀린 4자리 거절');
+const hl = await allowed(SV.hubLogin({ hubSid: 's07', pin: '4321' }), '4자리로 로그인');
+ok(hl && hl.user.id === 'haneul' && (await whoAmI()).sid === 'haneul', '4자리 로그인 = 하늘');
+await allowed(fbGet('years/2027/writings/haneul'), '4자리로 들어와도 내 글 읽기');
+await denied(fbSet('keys/pin/2027/minsu', { ['a'.repeat(64)]: true }), '하늘: 민수 4자리 열쇠 쓰기 거절');
+await logout();
+dev('G');
+await denied(SV.hubLogin({ hubSid: 's09', pin: '1234' }), '연결 안 된 체크보드 → 아이디로 먼저 안내');
+dev('T1');
+await allowed(SV.resetStudentPassword({ year: '2027', userId: 'haneul' }), '선생님: 하늘 비번 초기화 (4자리 열쇠도 지움)');
+dev('F');
+ok((await whoAmI()) === null, '4자리로 들어온 기기도 권한 잃음');
+dev('H');
+await denied(SV.hubLogin({ hubSid: 's07', pin: '4321' }), '초기화 뒤 옛 4자리 거절');
+const r2 = await allowed(SV.studentLogin({ id: 'haneul', pw: '1234' }), '하늘: 아이디로 다시 로그인');
+ok(r2 && (await SV.applyPendingPin('2027', 'haneul')) === true, '방금 실패한 4자리로 열쇠 다시 만듦 (pending)');
+await logout();
+await allowed(SV.hubLogin({ hubSid: 's07', pin: '4321' }), '다시 4자리로 로그인');
 
 console.log('\n[8] 2026 기록 옮기기 (예전 앱 JSON)');
 dev('T1');

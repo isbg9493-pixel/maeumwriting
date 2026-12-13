@@ -127,6 +127,7 @@ export async function resetStudentPassword(p) {
   const up = {};
   up['pub/salt/' + y + '/' + sid] = salt;
   up['keys/s/' + y + '/' + sid] = { [h]: true };
+  up['keys/pin/' + y + '/' + sid] = null;   // 초기화하면 4자리 열쇠도 지운다(다시 MKL 연결하면 생김)
   up['years/' + y + '/students/' + sid + '/mustChange'] = true;
   await fbUpdate('/', up);
   return { success: true, userId: sid };
@@ -145,6 +146,9 @@ export async function deleteStudentAccount(p) {
   Object.keys(binds || {}).forEach((u) => { if (binds[u] && binds[u].sid === sid) up['bind/' + u] = null; });
   await fbUpdate('years/' + y, up);
   const top = {}; top['pub/salt/' + y + '/' + sid] = null; top['keys/s/' + y + '/' + sid] = null;
+  top['pub/pinSalt/' + y + '/' + sid] = null; top['keys/pin/' + y + '/' + sid] = null;
+  const hm = (await fbGet('hubmap/' + y).catch(() => null)) || {};
+  Object.keys(hm).forEach((hub) => { if (hm[hub] && hm[hub][sid]) top['hubmap/' + y + '/' + hub + '/' + sid] = null; });
   await fbUpdate('/', top);
   return { success: true, deletedId: sid };
 }
@@ -154,11 +158,60 @@ export async function purgeYear(p) {
   if (!/^20[0-9]{2}$/.test(y)) throw new Error('지울 학년도가 이상해요.');
   if (y === (await currentYear())) throw new Error('학생이 로그인 중인 학년도는 지울 수 없어요. 먼저 다른 학년도를 학생 로그인 학년도로 지정해 주세요.');
   const up = {};
-  ['years/', 'pub/salt/', 'keys/s/', 'tdaily/', 'logs/', 'meta/years/'].forEach((k) => { up[k + y] = null; });
+  ['years/', 'pub/salt/', 'keys/s/', 'pub/pinSalt/', 'keys/pin/', 'hubmap/', 'tdaily/', 'logs/', 'meta/years/'].forEach((k) => { up[k + y] = null; });
   await fbUpdate('/', up);
   return { success: true, year: y };
 }
 export async function logout() { await fbLogout(); }
+
+/* ═════ 🔢 체크보드 비밀번호 4자리로 로그인 (CLAUDE.md 2-6) ═════
+ * MKL 연결을 할 때(그때 학생은 이미 로그인 상태) 체크보드 번호 + 4자리로 두 번째 열쇠를 만들어 둔다.
+ *   pub/pinSalt/{y}/{sid}           salt
+ *   keys/pin/{y}/{sid}/{h} = true   h = SHA-256(salt + 체크보드번호 + ':' + 4자리)  (읽기 금지)
+ *   hubmap/{y}/{hub}/{sid} = true   체크보드 번호 → 이 앱 학생 (로그인 화면이 찾음)
+ * 로그인: 체크보드가 4자리를 먼저 확인(기기 안) → 같은 4자리로 이 앱 bind. 체크보드 비밀번호를 바꿨으면
+ * 한 번 아이디로 들어오면 새 4자리로 열쇠를 다시 만든다(pending). */
+const pinHash = (salt, hub, pin) => sha256hex(salt + hub + ':' + String(pin));
+export async function savePinKey(y, sid, hub, pin) {
+  if (!/^s[0-9]{2,3}$/.test(String(hub)) || !/^[0-9]{4}$/.test(String(pin))) return false;
+  const salt = newSalt(), h = await pinHash(salt, hub, pin);
+  const up = {};
+  up['pub/pinSalt/' + y + '/' + sid] = salt;
+  up['keys/pin/' + y + '/' + sid] = { [h]: true };
+  up['hubmap/' + y + '/' + hub + '/' + sid] = true;
+  await fbUpdate('/', up);
+  return true;
+}
+export async function hubCodeForLogin() {
+  const y = await currentYear();
+  return { code: String((await fbGet('years/' + y + '/config/mklHub').catch(() => '')) || '') };
+}
+const PENDING = 'ms_pin_pending';
+export function rememberPendingPin(hub, pin) { try { sessionStorage.setItem(PENDING, JSON.stringify({ hub, pin, at: Date.now() })); } catch (e) {} }
+/** 아이디로 로그인한 뒤: 방금 4자리로 실패한 기록이 있고 그 학생의 MKL 연결과 같으면 열쇠를 새로 만든다 */
+export async function applyPendingPin(y, sid) {
+  let p = null; try { p = JSON.parse(sessionStorage.getItem(PENDING) || 'null'); sessionStorage.removeItem(PENDING); } catch (e) {}
+  if (!p || Date.now() - p.at > 15 * 60000) return false;
+  const link = await fbGet('years/' + y + '/mkl/' + sid + '/hub').catch(() => null);
+  if (link !== p.hub) return false;
+  return savePinKey(y, sid, p.hub, p.pin).catch(() => false);
+}
+export async function hubLogin(p) {
+  const y = await currentYear(), hub = String(p.hubSid || ''), pin = String(p.pin || '');
+  if (!/^s[0-9]{2,3}$/.test(hub) || !/^[0-9]{4}$/.test(pin)) throw new Error('체크보드 로그인 정보가 없어요. 다시 해 주세요.');
+  const map = (await fbGet('hubmap/' + y + '/' + hub)) || {};
+  const sids = Object.keys(map);
+  const first = '처음 한 번은 아이디로 로그인해서 💰 MKL 연결을 해 주세요. 그다음부터 비밀번호 4자리로 들어올 수 있어요.';
+  if (!sids.length) { rememberPendingPin(hub, pin); throw new Error(first); }
+  if (sids.length > 1) throw new Error('이 체크보드 이름이 글쓰기 계정 여러 개와 연결돼 있어요. 선생님께 말씀드려요.');
+  const sid = sids[0];
+  const salt = await fbGet('pub/pinSalt/' + y + '/' + sid);
+  if (salt == null) { rememberPendingPin(hub, pin); throw new Error(first); }
+  const h = await pinHash(salt, hub, pin);
+  try { await bindStudent(y, sid, h); }
+  catch (e) { if (isDenied(e)) { rememberPendingPin(hub, pin); throw new Error('체크보드 비밀번호가 바뀐 것 같아요. 이번 한 번만 아이디로 들어오면 다음부터 새 4자리로 돼요.'); } throw e; }
+  return { user: await studentUser(y, sid) };
+}
 
 /* ═════ 학년·수준 (원본 GAS 그대로) ═════ */
 const LEVELS = ['lo', 'mid', 'hi'];

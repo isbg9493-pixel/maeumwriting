@@ -87,8 +87,8 @@ const A = {
   /* 로그인·계정 (GAS) */
   login: (p) => (p.isTeacher ? SV.teacherLogin(String(p.pw || '')) : SV.studentLogin(p)),
   register: (p) => SV.register(p),
-  hubCode: async () => ({ code: '' }),   // 체크보드 4자리 로그인은 독립판 1차에서 뺌 (CLAUDE.md 1장)
-  loginHub: async () => { throw new Error('아이디로 로그인해 주세요.'); },
+  hubCode: () => SV.hubCodeForLogin(),
+  loginHub: (p) => SV.hubLogin(p),
   changeStudentPassword: (p) => SV.changeStudentPassword(ME(), p),
   changePassword: (p) => { needTeacher(); return SV.changeTeacherPassword(p.newPw); },
   resetStudentPassword: (p) => { needTeacher(); return SV.resetStudentPassword(Object.assign({ year: Y() }, p)); },
@@ -490,7 +490,12 @@ const A = {
     const [m, st] = await Promise.all([fbGet(P('mkl')), fbGet(P('students'))]);
     return Object.keys(m || {}).map((sid) => ({ sid, name: (st && st[sid] && st[sid].name) || sid, hub: m[sid] && m[sid].hub })).sort((a, b) => String(a.hub).localeCompare(String(b.hub)));
   },
-  async clearMklLink({ sid }) { await fbRemove(P('mkl/' + sid)); return { success: true }; },
+  async clearMklLink({ sid }) {
+    const hub = await fbGet(P('mkl/' + sid + '/hub')).catch(() => null);
+    const up = {}; up['years/' + Y() + '/mkl/' + sid] = null; up['keys/pin/' + Y() + '/' + sid] = null; up['pub/pinSalt/' + Y() + '/' + sid] = null;
+    if (hub) up['hubmap/' + Y() + '/' + hub + '/' + sid] = null;
+    await fbUpdate('/', up); return { success: true };
+  },
 
   /* AI 피드백 */
   generateFeedback: (p) => SV.generateFeedback(p, Y())

@@ -9,6 +9,7 @@
  *  - 마음 쑥쑥 로그인과 체크보드 로그인은 서로 다른 프로젝트라 섞이지 않는다. 실패해도 마음 쑥쑥은 그대로 동작한다.
  */
 import { fbGet, fbSet } from './firebase.js';
+import { savePinKey } from './server.js';
 import { MKL_REWARDS } from './constants.js';
 
 // 엔진 bank-client 판 번호 — 주소에 붙여 아이패드가 예전 파일(캐시)을 쓰지 않게 한다. 엔진의 bank-client 를 고치면 함께 올린다
@@ -77,6 +78,7 @@ export async function linkHub(hubSid, pin, create) {
   const r = create ? await M.hub.createPin(hubSid, pin) : await M.hub.login(hubSid, pin);
   if (r !== true) return { ok: false, msg: create ? '이미 비밀번호가 정해져 있어요. 비밀번호를 넣어 주세요.' : '비밀번호가 달라요.' };
   await saveLink(hubSid);
+  savePinKey(M.y, M.sid, hubSid, pin).catch((e) => console.warn('[mkl] 4자리 로그인 열쇠 저장 실패', e));   // 독립판: 다음부터 4자리로 로그인
   await M.hub.start(hubSid); M.hub.onChange(emit); M.status = 'ok'; emit();
   return { ok: true };
 }

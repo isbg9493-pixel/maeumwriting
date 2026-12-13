@@ -72,7 +72,7 @@ function HubLogin({ code, onHubAuth, onBack, th }) {
     setBusy(true); setMsg('');
     const r = await hubLoginProof(sel, pin).catch(() => ({ ok: false, msg: '체크보드에 연결하지 못했어요.' }));
     if (!r.ok) { setBusy(false); setPin(''); return setMsg(r.msg); }
-    const err = await onHubAuth(sel, r.idToken);
+    const err = await onHubAuth(sel, r.idToken, pin);
     setBusy(false);
     if (err) { setPin(''); return setMsg(err); }
     LS('ms_login_mode', 'pin'); LS('ms_hub_last', sel);

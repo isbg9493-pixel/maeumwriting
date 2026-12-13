@@ -17,7 +17,7 @@ import { runAction, setSession, clearSession, loadMeta, getViewYear, setViewYear
 import { focusEl } from './lib/focus.js';
 import { initMkl, award, stopMkl } from './lib/mkl.js';
 import { MklChip } from './components/mklLink.jsx';
-import { needTeacherSetup, createTeacherPassword, TEACHER_MIN } from './lib/server.js';
+import { needTeacherSetup, createTeacherPassword, TEACHER_MIN, applyPendingPin } from './lib/server.js';
 import { CONFIG_OK, logout as fbLogout, watchAuth, whoAmI, fbGet } from './lib/firebase.js';
 
 /* ⏰ 자동 로그아웃 기준 — 시험할 때는 window.__msIdleMs 로 짧게 */
@@ -138,6 +138,7 @@ function App() {
   // 🆕 로그인 직후 필요한 데이터를 받아와서 화면을 결정 (강제 비번 변경을 마친 뒤에도 재사용)
   const proceedAfterLogin = async (uid) => {
     loadHidden();
+    whoAmI().then((me) => { if (me && me.role === 'student') return applyPendingPin(me.y, me.sid).then((ok) => { if (ok) alertMsg('🔢 다음부터 체크보드 비밀번호 4자리로 들어올 수 있어요.'); }); }).catch(() => {});
     whoAmI().then((me) => { if (me && me.role === 'student') initMkl({ y: me.y, sid: me.sid }); }).catch(() => {});
     // 기존엔 checkTodayStatus → getSettings → getVocabStatus → getReadingStatus로 최대 4번 왕복했는데,
     // 로그인 직후 필요한 데이터를 서버에서 한 번에 묶어서 받아옴 (왕복 1회)
@@ -204,10 +205,10 @@ function App() {
   }, []);
 
   /** 🔢 체크보드 비밀번호로 로그인 → '' (성공) | 오류 글 (로그인 화면이 그 자리에 보여 줌) */
-  const handleHubAuth = async (hubSid, idToken) => {
+  const handleHubAuth = async (hubSid, idToken, pin) => {
     let out;
     setIsLoading(true);
-    try { out = await runAction('loginHub', { hubSid, idToken }); }
+    try { out = await runAction('loginHub', { hubSid, pin }); }   // 독립판: 체크보드가 4자리를 확인한 뒤, 같은 4자리 열쇠로 이 앱에 묶는다
     catch (e) { return e.message || '로그인하지 못했어요.'; }
     finally { setIsLoading(false); }
     const res = await enter(out);
