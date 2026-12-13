@@ -74,7 +74,7 @@ isMe($y,$sid) = meSid($y) === $sid
 
 ## 3. AI (Firebase AI Logic)
 - `src/lib/ai.js` 하나만 `firebase/ai` 를 부른다. `callGemini(prompt, {json:true})` → 원본 GAS `callGemini` 와 같은 결과 모양.
-- 모델: `gemini-2.5-flash` (설정 `config.aiModel` 로 바꿀 수 있게).
+- 모델: `gemini-3.5-flash-lite` → 안 되면 `gemini-3.6-flash` → `gemini-3.1-flash-lite` (config 의 `aiModels` 배열로 바꿀 수 있음). 2.5 계열은 새 프로젝트에서 404(2026-12).
 - 프롬프트는 원본 `gas/Code.gs` 의 것을 **글자 그대로** `src/lib/prompts.js` 로 옮긴다(피드백·어휘·독해·주제·복습).
 - **App Check**: reCAPTCHA Enterprise 키 ID 를 config 의 recaptchaKey 에 넣으면 켠다(옛 v3 키는 recaptchaType:"v3"). 없으면 AI 단추에 "선생님 설정이 아직 안 끝났어요" 안내. (2026-07부터 AI Logic 은 App Check 를 기본으로 요구)
 - 개인정보: AI 로 가는 것은 원본과 같다 — 학생이 쓴 글(피드백), 학년·수준. **설문 응답은 절대 보내지 않는다.**

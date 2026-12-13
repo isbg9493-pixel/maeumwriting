@@ -6,7 +6,8 @@
 import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
 import { app, APPCHECK_ON, CONFIG } from './firebase.js';
 
-const DEFAULT_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+/* 2026-12: gemini-2.5-flash 계열은 새 프로젝트에서 404(새 사용자 불가). 3.5 Flash-Lite 가 무료로 쓰기 좋은 기본, 안 되면 3.6 Flash·3.1 Flash-Lite */
+const DEFAULT_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.1-flash-lite'];
 let ai = null;
 const models = {};
 
@@ -44,6 +45,7 @@ export async function callGemini(promptText) {
       }
     }
   }
+  if (/404|no longer available|not found/i.test(lastErr)) throw new Error('AI_SETUP: 쓸 수 있는 AI 모델을 찾지 못했어요 (' + lastErr.slice(0, 200) + ')');
   if (/app.?check|403|permission/i.test(lastErr)) throw new Error('AI_SETUP: AI 연결 설정을 확인해 주세요 (' + lastErr.slice(0, 200) + ')');
   if (/429|quota|rate|exhaust/i.test(lastErr)) throw new Error('AI_BUSY: 사용량 한도 (' + lastErr.slice(0, 200) + ')');
   throw new Error('AI_BUSY: AI가 지금 붐벼요 (' + lastErr.slice(0, 200) + ')');
