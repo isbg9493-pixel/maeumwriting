@@ -140,12 +140,13 @@ isMe($y,$sid) = meSid($y) === $sid
 2. 독립판 선생님 설정 → 학년도 관리 → **[2026 기록 가져오기]** 에 그 파일 올림
 3. 화면이 변환: `years/2026/*` 그대로 · `shared/*` 그대로 · `private/users/2026/{sid}` → `pub/salt` + `keys/s` (비밀번호 유지) · `private/daily` → `tdaily` · share 링크는 옮기지 않음(새로 만들기)
 4. 가져온 뒤 학생 수·글 수·감정 수를 원본과 나란히 보여 주고 같은지 확인. 원본 Firebase 는 **지우지 않는다.**
+5. **다시 가져오기**: 예전 앱을 더 쓴 뒤 새로 받은 파일로 다시 옮기면, 이 앱의 그 학년도를 비우고 파일 내용으로 바꾼다(확인 창). 그 학년도가 학생 로그인 학년도이면 거절.
 
 ## 11. 빌드·배포·시험
 ```
 npm install
 ./build.sh            # 규칙 만들기(tools/build-rules.mjs → database.rules.json, docs/ 에도 복사) + src → docs/assets
-sh test/flow-test.sh  # 가입·로그인·묶기·자기 것만·어휘 한 번 만들기·답 먼저 내기·채점·비번 초기화·선생님 비번·가입 닫기·담벼락·계정 삭제 (59개)
+sh test/flow-test.sh  # 가입·로그인·묶기·자기 것만·어휘 한 번 만들기·답 먼저 내기·채점·비번 초기화·선생님 비번·가입 닫기·담벼락·계정 삭제 (69개 — 2026 옮기기 포함)
 ```
 - `test/rulesim.mjs` = 작은 규칙 흉내기(이 작업 환경에서 Firebase 에뮬레이터를 받을 수 없어서). 진짜 `database.rules.json` 을 그대로 읽어 판단한다.
 - `test/legacy/` = 원본 GAS판 화면 시험(가짜 GAS 전제, 아직 독립판으로 안 옮김).

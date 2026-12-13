@@ -7,7 +7,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { AI_READY } from '../lib/ai.js';
-import { inspectExport, importYear } from '../lib/importOld.js';
+import { inspectExport, importYear, alreadyImported } from '../lib/importOld.js';
 
 const box = 'p-6 rounded-2xl border mb-8 space-y-3';
 const btn = 'px-5 py-3 rounded-xl font-bold text-white disabled:opacity-50';
@@ -76,9 +76,12 @@ export function ImportOld({ alertMsg, onDone }) {
     catch (err) { alertMsg('파일을 읽지 못했어요: ' + err.message, null, true); }
   };
   const go = async (y) => {
-    if (!confirm(y + '학년도 기록을 이 앱으로 옮길까요? 원본은 그대로 남아요.')) return;
+    const again = await alreadyImported(y).catch(() => false);
+    if (again) {
+      if (!confirm(y + '학년도는 이미 옮겨 둔 적이 있어요.\n이 파일로 다시 옮길까요? (이 앱에 있는 ' + y + '학년도 기록을 지우고 파일 내용으로 바꿔요. 예전 앱 원본은 그대로)')) return;
+    } else if (!confirm(y + '학년도 기록을 이 앱으로 옮길까요? 원본은 그대로 남아요.')) return;
     setBusy(true);
-    try { const r = await importYear(root, y, setStep); setResult(Object.assign({ y }, r)); onDone && onDone(y); }
+    try { const r = await importYear(root, y, setStep, again); setResult(Object.assign({ y }, r)); onDone && onDone(y); }
     catch (err) { alertMsg('옮기지 못했어요: ' + err.message, null, true); }
     setBusy(false); setStep('');
   };
@@ -87,7 +90,7 @@ export function ImportOld({ alertMsg, onDone }) {
   return (
     <div className={box + ' bg-violet-50 border-violet-200'}>
       <p className="font-bold">📥 예전 앱(GAS판) 기록 가져오기</p>
-      <p className="text-sm text-gray-600">예전 Firebase 콘솔 → Realtime Database → ⋮ → <b>JSON 내보내기</b>로 받은 파일을 고르세요. 학생 비밀번호도 그대로 옮겨져요. 원본은 지우지 않아요.</p>
+      <p className="text-sm text-gray-600">예전 Firebase 콘솔 → Realtime Database → ⋮ → <b>JSON 내보내기</b>로 받은 파일을 고르세요. 학생 비밀번호도 그대로 옮겨져요. 원본은 지우지 않아요. 예전 앱을 더 쓴 뒤에는 새로 받은 파일로 <b>다시 옮기면</b> 최신으로 바뀌어요.</p>
       <input type="file" accept=".json,application/json" onChange={pick} className="block text-sm" />
       {list.map((x) => (
         <div key={x.y} className="flex flex-wrap items-center gap-3 bg-white rounded-xl p-3 border">

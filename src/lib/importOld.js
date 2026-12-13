@@ -24,11 +24,21 @@ export function inspectExport(root) {
   if (!root || typeof root !== 'object' || !root.years) throw new Error('마음 쑥쑥 Firebase 내보내기 파일이 아니에요. (years 가 없어요)');
   return keysOf(root.years).sort().map((y) => Object.assign({ y }, countYear(root.years[y]), { users: keysOf(((root.private || {}).users || {})[y]).length }));
 }
-export async function importYear(root, y, onStep) {
+/** 이미 옮긴 학년도가 있나 (다시 가져오기 = 덮어쓰기 확인용) */
+export async function alreadyImported(y) { return !!(await fbGet('years/' + y + '/students')); }
+/** overwrite: 예전 앱을 더 쓴 뒤 최신 파일로 다시 옮길 때 — 이 앱의 그 학년도를 비우고 새로 넣는다 */
+export async function importYear(root, y, onStep, overwrite) {
   const step = (t) => onStep && onStep(t);
   const Y = root.years && root.years[y];
   if (!Y) throw new Error(y + '학년도 자료가 파일에 없어요.');
-  if (await fbGet('years/' + y + '/students')) throw new Error(y + '학년도에 이미 학생이 있어요. 덮어쓰지 않으려고 멈췄어요.');
+  if (await fbGet('years/' + y + '/students')) {
+    if (!overwrite) throw new Error(y + '학년도에 이미 학생이 있어요. 덮어쓰지 않으려고 멈췄어요.');
+    step('전에 옮긴 ' + y + '학년도 비우는 중');
+    const cur = await fbGet('meta/currentYear');
+    if (String(cur) === String(y)) throw new Error(y + '학년도가 지금 학생 로그인 학년도예요. 다른 학년도로 바꾼 뒤 다시 가져와 주세요.');
+    const del = {}; ['years/', 'pub/salt/', 'keys/s/', 'tdaily/', 'logs/'].forEach((k) => { del[k + y] = null; });
+    await fbUpdate('/', del);
+  }
   /* 1) 학년도 기록: 칸마다 나눠서 (한 번에 너무 크지 않게) */
   const late = ['wall', 'wallComments'];   // 담벼락 규칙은 원본 글이 먼저 있어야 통과
   const parts = keysOf(Y).filter((k) => k !== 'bind' && late.indexOf(k) < 0).concat(late.filter((k) => Y[k]));

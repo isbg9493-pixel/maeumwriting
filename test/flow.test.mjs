@@ -5,6 +5,7 @@
 import './setup-globals.mjs';
 import * as SV from '../src/lib/server.js';
 import { fbGet, fbSet, fbUpdate, whoAmI, logout } from '../src/lib/firebase.js';
+import { importYear, inspectExport } from '../src/lib/importOld.js';
 
 const F = globalThis.__FAKE;
 let pass = 0, fail = 0;
@@ -115,6 +116,37 @@ await allowed(SV.deleteStudentAccount({ year: '2027', userId: 'jiwoo' }), '선�
 ok((await fbGet('years/2027/students/jiwoo')) === null && (await fbGet('pub/salt/2027/jiwoo')) === null, '지우 기록·salt 지워짐');
 dev('B');
 ok((await whoAmI()) === null, '지우 기기: 권한 잃음');
+
+console.log('\n[8] 2026 기록 옮기기 (예전 앱 JSON)');
+dev('T1');
+const oldSalt = 'old-salt-0001-uuid';
+const old = {
+  meta: { currentYear: '2026', years: { 2026: { label: '2026학년도' } } },
+  private: { users: { 2026: { yuna: { id: 'yuna', pw: await SV.hashPassword('yunapw', oldSalt), salt: oldSalt, name: '유나' }, oldkid: { id: 'oldkid', pw: 'plain11', name: '옛친구' } } },
+    daily: { 2026: { '2026-11-02': { lv: { mid: { vocab: { words: [] } } } } } } },
+  years: { 2026: {
+    students: { yuna: { name: '유나', loginId: 'yuna' }, oldkid: { name: '옛친구', loginId: 'oldkid' } },
+    roster: { yuna: { name: '유나' }, oldkid: { name: '옛친구' } },
+    moods: { '2026-11-02': { yuna: { category: 'happy', emotion: '기쁨', intensity: 4, reason: '좋아', at: 'x', comment: '좋네', commentSeen: true } } },
+    writings: { yuna: { w9: { date: '2026-11-02', type: 'diary', final: '옛 글', at: 'x', teacherComment: '잘 썼어' } } },
+    writeIdx: { yuna: { '2026-11-02': { diary: 'w9' } } },
+    wall: { w9: { sid: 'yuna', name: '유나', type: 'diary', date: '2026-11-02', final: '옛 글', topic: '', at: 'x' } },
+    surveyRes: { '2026-11': { yuna: { at: 'x', self: [3] } } }
+  } },
+  shared: { topicBank: { t1: { topic: '옛 주제', tips: '' } } }
+};
+ok(inspectExport(old)[0].writings === 1, '파일 살펴보기: 2026 글 1편');
+const imp = await allowed(importYear(old, '2026', null), '선생님: 2026 옮기기');
+ok(imp && JSON.stringify(imp.before) === JSON.stringify(imp.after), '원본 = 옮긴 것 (' + JSON.stringify(imp && imp.after) + ')');
+await denied(importYear(old, '2026', null), '덮어쓰기 묻지 않으면 다시 옮기기 거절');
+await allowed(importYear(old, '2026', null, true), '다시 옮기기(덮어쓰기)');
+ok((await fbGet('years/2026/wall/w9')) && (await fbGet('shared/topicBank/t1')), '담벼락·주제 뱅크도 옮겨짐');
+await allowed(fbSet('meta/currentYear', '2026'), '(시험) 학생 로그인 학년도를 2026으로');
+dev('Y');
+await allowed(SV.studentLogin({ id: 'yuna', pw: 'yunapw' }), '유나: 2026 원래 비밀번호로 로그인');
+ok((await fbGet('years/2026/writings/yuna/w9/final')) === '옛 글', '유나: 옛 글 그대로 보임');
+await allowed(SV.studentLogin({ id: 'oldkid', pw: 'plain11' }), '아주 옛 계정(비밀번호 글자 저장)도 로그인');
+dev('T1'); await fbSet('meta/currentYear', '2027');
 
 console.log('\n결과: ' + pass + '개 통과, ' + fail + '개 실패');
 process.exit(fail ? 1 : 0);
