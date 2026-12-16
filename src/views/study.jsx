@@ -1,6 +1,54 @@
 /* 마음 쑥쑥 글쓰기 — 원본 index.html에서 옮김 */
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { collect as collectMisses, dueToday, makeItem, after as afterAnswer, loadState, saveState } from '../lib/vocabReview.js';
 import { THEMES, WRITING_TYPES, MOOD_CATEGORIES, CATEGORY_STYLES, INTENSITY_LABELS, fmtDate, parseYMD, addDays, formatDateTime } from '../lib/constants.js';
+
+// ==========================================
+// 🔁 내가 틀렸던 낱말 다시 만나기 (연습 — 점수·MKL 없음, AI 없음. lib/vocabReview.js)
+// ==========================================
+function MyWordReview({ today, callAPI, th }) {
+  const [items, setItems] = useState(null);   // 오늘 다시 볼 문제들
+  const [picked, setPicked] = useState({});   // {문제 번호: 고른 보기}
+  const who = useRef(null);
+  useEffect(() => {
+    (async () => {
+      const me = await callAPI('whoAmI', {}), all = await callAPI('getMyQuizAll', {});
+      if (!me || !me.sid) return setItems([]);
+      who.current = me;
+      const { misses, words } = collectMisses(all);
+      setItems(dueToday(misses, loadState(me.y, me.sid), today).map((m) => makeItem(m, words)).filter(Boolean));
+    })();
+  }, []);
+  if (!items || !items.length) return null;
+  const choose = (i, k) => {
+    if (picked[i] !== undefined) return;
+    setPicked((p) => ({ ...p, [i]: k }));
+    const me = who.current; saveState(me.y, me.sid, afterAnswer(loadState(me.y, me.sid), items[i], k === items[i].answerIndex, today));
+  };
+  return (
+    <div className={`p-6 rounded-3xl shadow-md mb-6 ${th.card}`} data-myreview="1">
+      <h3 className="text-lg font-bold mb-1">🔁 내가 틀렸던 낱말 다시 만나기</h3>
+      <p className="text-sm text-gray-600 mb-4">전에 틀렸던 낱말이에요. 뜻을 읽고 알맞은 낱말을 골라 봐요. (연습이라 점수에는 안 들어가요)</p>
+      <div className="space-y-4">
+        {items.map((it, i) => {
+          const done = picked[i] !== undefined, ok = picked[i] === it.answerIndex;
+          return (
+            <div key={it.word} className="p-4 rounded-2xl bg-white border-2 border-amber-100" data-rv={it.word}>
+              <p className="font-bold text-gray-800 mb-3">{i + 1}. “{it.meaning}”</p>
+              <div className="grid grid-cols-2 gap-2">
+                {it.options.map((o, k) => (
+                  <button key={k} type="button" disabled={done} onClick={() => choose(i, k)} data-opt={k}
+                    className={`min-h-[48px] px-3 py-2 rounded-xl font-bold border-2 ${done && k === it.answerIndex ? 'bg-green-100 border-green-400 text-green-800' : done && k === picked[i] ? 'bg-red-100 border-red-300 text-red-700' : 'bg-gray-50 border-gray-200 text-gray-800'}`}>{o}</button>
+                ))}
+              </div>
+              {done && <p className={`mt-3 text-sm font-bold ${ok ? 'text-green-700' : 'text-red-600'}`}>{ok ? (it.stage >= 1 ? '✅ 이제 내 낱말이 됐어요!' : '✅ 맞았어요! 일주일 뒤에 한 번만 더 만나요.') : '❌ 정답은 “' + it.word + '”. 내일 다시 만나요.'}{it.example ? ' — ' + it.example : ''}</p>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 // ==========================================
 // 🔤 오늘의 어휘 학습
@@ -141,6 +189,7 @@ function VocabStudy({ userId, today, callAPI, th, onBack, mandatory, onContinue 
             <p className="text-5xl font-black text-gray-800 mb-1">{result.score} / {result.total}</p>
             <p className="text-gray-500 font-bold">오늘의 어휘 점수</p>
           </div>
+          <MyWordReview today={today} callAPI={callAPI} th={th} />
           <div className="space-y-4">
             {result.results.map((r, idx) => (
               <div key={idx} className={`p-5 rounded-2xl border-2 ${r.isCorrect ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>

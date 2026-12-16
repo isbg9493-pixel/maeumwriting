@@ -402,6 +402,9 @@ const A = {
    * 이미 만들어진 건 Firebase에서 바로, 없으면 GAS가 만든다. 받은 수준(lv)을 채점 때 같이 보낸다 */
   async myLevel() { return effLevel(await fbGet(P('levels/' + S.sid))); },
   async getDailyVocab({ date }) { return dailyFor('vocab', date); },
+  /* 🔁 내가 틀렸던 낱말 다시 만나기: 내 퀴즈 기록(내가 읽을 수 있는 내 것)을 통째로 — 계산은 lib/vocabReview.js */
+  async getMyQuizAll() { if (S.role !== 'student') return {}; return (await fbGet(P('quiz/' + S.sid)).catch(() => null)) || {}; },
+  whoAmI() { return { y: S.y, sid: S.sid }; },
   async getDailyReading({ date }) { return dailyFor('reading', date); },
   submitVocabQuiz: (p) => SV.submitQuiz(ME(), { kind: 'vocab', date: p.date, answers: p.answers, lv: p.lv }),
   submitReadingQuiz: (p) => SV.submitQuiz(ME(), { kind: 'reading', date: p.date, answers: p.answers, lv: p.lv, summary: p.summary || '' }),
