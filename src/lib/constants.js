@@ -133,3 +133,17 @@ export const MKL_REWARDS = { mood: 1, vocab: 1, reading: 1, writing: 2 };
 export const MKL_HUB_DEFAULT = 'AIzaSyD5dz7lP6ms7ugJcKFAJkzSB1kgjJUqdpM.classcheck-a6747.asia-southeast1';
 
 export { THEMES, WRITING_TYPES, MOOD_CATEGORIES, CATEGORY_STYLES, INTENSITY_LABELS, fmtDate, parseYMD, addDays, formatDateTime };
+
+
+/* 📌 요일별 의무 제출 (2026-12-20): 선생님 설정 config/weekly = {mon:'diary', fri:'bookReport', …} ('' = 그 요일은 없음).
+ * 아직 한 번도 안 정한 반(weekly 없음)은 기본값 — 월요일 일기, 금요일 독서 감상문.
+ * 키를 요일 글자로 둔 까닭: 숫자 키(1·5)는 Firebase 가 배열로 바꿔 돌려준다 */
+export const WEEK_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+export const WEEKLY_DEFAULT = { mon: 'diary', fri: 'bookReport' };
+export const weeklyMap = (cfg) => (cfg && cfg.weekly && typeof cfg.weekly === 'object') ? cfg.weekly : WEEKLY_DEFAULT;
+/** 그날(YYYY-MM-DD) 꼭 내야 하는 글 종류 id, 없으면 '' */
+export const weeklyType = (cfg, ymd) => {
+  const d = parseYMD(ymd); if (!d || isNaN(d)) return '';
+  const t = weeklyMap(cfg)[WEEK_KEYS[d.getDay()]];
+  return t && WRITING_TYPES[t] ? t : '';
+};

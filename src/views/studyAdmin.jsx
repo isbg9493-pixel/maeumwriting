@@ -3,7 +3,7 @@
  * - 수준은 채점할 때마다 자동 계산 (lib/level.js). 선생님이 고르면 그게 우선
  * - 학생 화면에는 수준을 보여 주지 않는다 */
 import { useState, useEffect, useMemo } from 'react';
-import { addDays, fmtDate, parseYMD, WRITING_TYPES } from '../lib/constants.js';
+import { addDays, fmtDate, parseYMD, WRITING_TYPES, weeklyMap } from '../lib/constants.js';
 import { LEVELS, LEVEL_LABEL, LEVEL_STYLE, LITERACY_SKILLS, effLevel, skillStats } from '../lib/level.js';
 import { Passage, SkillTag } from './study.jsx';
 import { askConfirm } from '../lib/ask';
@@ -297,7 +297,33 @@ function FlowSetting({ callAPI, alertMsg }) {
           {Object.values(WRITING_TYPES).map((t) => <option key={t.id} value={t.id}>{t.icon} {t.title}</option>)}
         </select>
       </div>
-      <p className="text-xs text-amber-800 mt-2">정하면 학생 메뉴 맨 위에 그 글이 크게 나오고, 다른 종류는 아래에 작게 나와요. 바꿀 때까지 그대로예요.</p>
+      <p className="text-xs text-amber-800 mt-2">정하면 학생 메뉴 맨 위에 그 글이 크게 나오고, 다른 종류는 아래에 작게 나와요. 바꿀 때까지 그대로예요. 아래 📌 의무 제출 요일에는 그 요일의 글이 먼저 나와요.</p>
+
+      {/* 📌 요일별 의무 제출 (2026-12-20): config/weekly = {mon:'diary', …}, 없으면 월 일기·금 독서 감상문 */}
+      <div className="mt-5 pt-4 border-t border-amber-200" data-weekly>
+        <p className="font-bold text-gray-800">📌 요일별 의무 제출</p>
+        <p className="text-xs text-amber-800 mt-0.5 mb-3">그 요일에는 정한 글이 학생 메뉴 맨 위에 '꼭 내는 날'로 크게 나오고, 오늘 할 일 화분에도 그 글이 들어가요.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+          {[['mon', '월'], ['tue', '화'], ['wed', '수'], ['thu', '목'], ['fri', '금']].map(([k, nm]) => (
+            <label key={k} className="flex sm:flex-col items-center gap-2 p-2 rounded-xl bg-white border-2 border-amber-200">
+              <span className="font-bold w-10 sm:w-auto text-center">{nm}요일</span>
+              <select data-weekly-day={k} value={weeklyMap(cfg)[k] || ''} className="flex-1 w-full p-1.5 rounded-lg border border-amber-200 font-bold bg-white text-sm"
+                onChange={(e) => { const w = Object.assign({ mon: '', tue: '', wed: '', thu: '', fri: '' }, weeklyMap(cfg), { [k]: e.target.value }); save({ weekly: w }, e.target.value ? `${nm}요일은 [${WRITING_TYPES[e.target.value].title}] 의무 제출이에요.` : `${nm}요일 의무 제출을 뺐어요.`); }}>
+                <option value="">없음</option>
+                {Object.values(WRITING_TYPES).map((t) => <option key={t.id} value={t.id}>{t.icon} {t.title}</option>)}
+              </select>
+            </label>
+          ))}
+        </div>
+        <label className="flex items-start gap-3 cursor-pointer select-none mt-3">
+          <input type="checkbox" data-weekly-force checked={cfg.weeklyForce !== false} onChange={(e) => save({ weeklyForce: e.target.checked }, e.target.checked ? '의무 글 날에는 그 글쓰기부터 열려요.' : '의무 글은 메뉴에서 골라서 써요.')} className="w-5 h-5 mt-0.5" />
+          <span>
+            <span className="font-bold text-gray-800">그 날 아직 안 냈으면 메뉴 대신 그 글쓰기부터 열기</span>
+            <span className="block text-xs text-amber-800 mt-0.5">하루에 한 번(기기마다) 바로 열어 줘요. 뒤로 가면 메뉴로 나올 수 있어요.</span>
+          </span>
+        </label>
+        <button type="button" data-weekly-reset className="tap mt-2 text-xs font-bold text-amber-700 underline" onClick={() => save({ weekly: null }, '기본값(월 일기 · 금 독서 감상문)으로 돌렸어요.')}>기본값으로 (월 일기 · 금 독서 감상문)</button>
+      </div>
     </div>
   );
 }

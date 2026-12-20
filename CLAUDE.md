@@ -190,3 +190,11 @@ sh test/flow-test.sh  # 가입·로그인·묶기·자기 것만·어휘 한 번
 - 학생 화면에서 확대 막기(user-scalable=no, maximum-scale=1) 금지. 꼭 막아야 하면 이유를 이 파일에 적는다.
 - 본문 글씨 16px 이상, 보조 글씨도 12px 이상(가능하면 13px).
 - 교실 TV 화면 글씨는 clamp()로 화면 크기에 맞춰 키운다.
+
+## 16. 📌 요일별 의무 제출 (2026-12-20, `lib/constants.js` weeklyType · `views/student.jsx` · `views/studyAdmin.jsx` FlowSetting)
+- `config/weekly` = {mon|tue|wed|thu|fri: 글 종류 id 또는 ''} — **없으면 기본값 월 '나의 일기' · 금 '독서 감상문'**(`WEEKLY_DEFAULT`). 키를 요일 글자로 둔 까닭: 숫자 키는 Firebase 가 배열로 돌려준다. 정한 뒤에는 기본값을 섞지 않는다(정한 요일만). [기본값으로] = weekly 지움.
+- 학생 메뉴: 그 요일에는 의무 글이 선생님의 '오늘의 글'보다 먼저 맨 위 큰 칸('📌 월요일은 꼭 내는 날', 안 냈으면 빨간 글씨) + 오늘 할 일 화분의 글 칸(📌).
+- `config/weeklyForce`(없으면 켜짐): 그날 아직 안 냈으면 메뉴에 들어올 때 **하루 한 번(기기마다, `ms_must_{sid}_{날짜}`)** 그 글쓰기를 바로 연다 — 가두지 않음(뒤로 가면 메뉴). 내 글 목록을 다 받은 뒤에만 판단.
+- 설정: 선생님 설정 → 📋 오늘 할 일 카드 아래 '📌 요일별 의무 제출'(월~금 고르기·바로 열기 켜고 끄기·기본값으로). config 는 원래 선생님 전체 쓰기라 규칙 변경 없음.
+- 한계: 쉬는 날(공휴일 월·금)도 그 요일로 친다 — 학생이 안 들어오니 문제는 없지만 다음 날로 미루지는 않는다. 안 낸 학생 확인은 선생님 '📝 글 모아보기'에서 그 종류 + '안 낸 학생'.
+- 시험: `npx esbuild test/weekly.test.mjs --bundle --platform=node --format=esm --log-level=error | node --input-type=module` (7개)

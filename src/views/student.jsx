@@ -1,6 +1,6 @@
 /* 마음 쑥쑥 글쓰기 — 원본 index.html에서 옮김 */
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { THEMES, WRITING_TYPES, MOOD_CATEGORIES, CATEGORY_STYLES, INTENSITY_LABELS, fmtDate, parseYMD, addDays, formatDateTime } from '../lib/constants.js';
+import { THEMES, WRITING_TYPES, MOOD_CATEGORIES, CATEGORY_STYLES, INTENSITY_LABELS, fmtDate, parseYMD, addDays, formatDateTime, weeklyType } from '../lib/constants.js';
 import { MoodReplyBox } from './mood.jsx';
 import { Garden, callName } from '../components/garden.jsx';
 
@@ -14,6 +14,7 @@ function StudentMenu({ userId, today, callAPI, alertMsg, onSelect, onViewWriting
   const [pastMoodComments, setPastMoodComments] = useState([]);
   useEffect(() => { callAPI('getMyMoodComments', { userId }).then(res => { if (res) setPastMoodComments(res.filter(m => m.date !== today)); }); }, []);
   const [myWritings, setMyWritings] = useState([]);
+  const [wLoaded, setWLoaded] = useState(false);   // 내 글을 다 받았는지 (📌 의무 글 자동 열기는 받은 뒤에만)
   /* 🆕 담벼락: 내 공개 글에 친구가 단 댓글 → 알림 */
   const [wallNotis, setWallNotis] = useState([]);
   useEffect(() => {
@@ -32,7 +33,7 @@ function StudentMenu({ userId, today, callAPI, alertMsg, onSelect, onViewWriting
   useEffect(() => {
     callAPI('getStudentWritings', { userId }).then(res => {
       if (res) {
-        setMyWritings(res);
+        setMyWritings(res); setWLoaded(true);
         if (!notifiedRef.current) {
           const unreadWritings = res.filter(w => w.teacherComment && w.teacherComment.trim() && !w.commentSeen);
           const unreadMood = !!(moodComment && moodComment.trim() && !moodCommentSeen);
@@ -139,7 +140,9 @@ function StudentMenu({ userId, today, callAPI, alertMsg, onSelect, onViewWriting
   const isAllDone = doneCount >= totalTypesCount;
 
   /* 🆕 오늘 할 일 (2026-12-11): 메뉴 맨 위 한 줄. 어휘·독해 강제가 꺼져 있어도 안 한 것이 한눈에 보인다 */
-  const todayType = classCfg && classCfg.todayType && WRITING_TYPES[classCfg.todayType] ? classCfg.todayType : '';
+  /* 📌 요일별 의무 제출(2026-12-20, 기본 월 일기·금 독서 감상문)이 선생님이 정한 '오늘의 글'보다 먼저 */
+  const mustType = classCfg ? weeklyType(classCfg, today) : '';
+  const todayType = mustType || (classCfg && classCfg.todayType && WRITING_TYPES[classCfg.todayType] ? classCfg.todayType : '');
   const featured = todayType ? WRITING_TYPES[todayType] : null;
   const featuredDone = featured ? todayMap[featured.id] : null;
   const openType = (type) => { const d = todayMap[type.id]; d ? onViewWriting(d) : onSelect(type.id); };
@@ -147,10 +150,18 @@ function StudentMenu({ userId, today, callAPI, alertMsg, onSelect, onViewWriting
     { id: 'mood', icon: '😊', label: '마음', done: true, go: () => onOpenMoodDetail && onOpenMoodDetail(today) },
     { id: 'vocab', icon: '🔤', label: '어휘', done: vocabDone, go: onOpenVocab },
     { id: 'reading', icon: '📖', label: '독해', done: readingDone, go: onOpenReading },
-    { id: 'writing', icon: '✍️', label: featured ? featured.title : '글 한 편', done: featured ? !!featuredDone : doneCount > 0,
+    { id: 'writing', icon: mustType ? '📌' : '✍️', label: featured ? featured.title : '글 한 편', done: featured ? !!featuredDone : doneCount > 0,
       go: () => (featured ? openType(featured) : (document.getElementById('writing-types') || {}).scrollIntoView && document.getElementById('writing-types').scrollIntoView({ behavior: 'smooth' })) }
   ];
   const left = todo.filter((t) => !t.done).length;
+  /* 📌 의무 글 날: 아직 안 냈으면 하루 한 번(이 기기) 그 글쓰기를 바로 연다 — 뒤로 가면 메뉴로 나올 수 있음. 선생님 설정 weeklyForce 로 끔 */
+  useEffect(() => {
+    if (!mustType || !wLoaded || todayMap[mustType] || (classCfg && classCfg.weeklyForce === false)) return;
+    const k = 'ms_must_' + userId + '_' + today;
+    try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (e) { return; }
+    alertMsg('📌 오늘은 [' + WRITING_TYPES[mustType].title + '] 꼭 내는 날이에요! 먼저 써 볼까요?', null, true);
+    onSelect(mustType);
+  }, [mustType, wLoaded, todayMap]);
   const rest = Object.values(WRITING_TYPES).filter((t) => !featured || t.id !== featured.id);
 
   return (
@@ -198,7 +209,7 @@ function StudentMenu({ userId, today, callAPI, alertMsg, onSelect, onViewWriting
           <span className="flex items-center gap-4">
             <span className={`w-16 h-16 flex-shrink-0 rounded-2xl flex items-center justify-center text-4xl ${featuredDone ? 'bg-gray-200' : (TYPE_TINT[featured.id] || th.bgLight)}`}>{featuredDone ? '✅' : featured.icon}</span>
             <span className="flex-1 min-w-0">
-              <span className="block text-sm font-bold text-gray-500">오늘의 글</span>
+              <span className={`block text-sm font-bold ${mustType && !featuredDone ? 'text-rose-600' : 'text-gray-500'}`}>{mustType ? `📌 ${['일', '월', '화', '수', '목', '금', '토'][parseYMD(today).getDay()]}요일은 꼭 내는 날` : '오늘의 글'}</span>
               <span className="block text-2xl font-bold">{featured.title}</span>
               {featured.id === 'geulttong' && teacherSettings && teacherSettings.topic && !featuredDone && <span className="block text-base font-bold text-gray-700 mt-1 line-clamp-2">"{teacherSettings.topic}"</span>}
               <span className={`block text-sm font-bold mt-1 ${featuredDone ? 'text-blue-600' : 'text-gray-500'}`}>{featuredDone ? '제출 완료! 눌러서 다시 보기' : '눌러서 쓰러 가기 →'}</span>
