@@ -6,6 +6,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { addDays, fmtDate, parseYMD, WRITING_TYPES } from '../lib/constants.js';
 import { LEVELS, LEVEL_LABEL, LEVEL_STYLE, LITERACY_SKILLS, effLevel, skillStats } from '../lib/level.js';
 import { Passage, SkillTag } from './study.jsx';
+import { askConfirm } from '../lib/ask';
 
 const pctOf = (ok, n) => (n ? Math.round((ok / n) * 100) : null);
 const pctCls = (p) => (p == null ? 'text-gray-300' : p >= 80 ? 'text-blue-600' : p >= 50 ? 'text-gray-700' : 'text-amber-600');
@@ -110,7 +111,7 @@ function StudyAdmin({ callAPI, alertMsg, students, selectedDate: pickedDate }) {
   const regen = async (kind) => {
     const done = logs[kind].length;
     const name = kind === 'vocab' ? '어휘' : '독해';
-    if (!confirm(done > 0 ? `이미 ${done}명이 이 날 ${name}를 마쳤어요. 다시 만들면 그 학생들 결과 화면과 새 문제가 달라요. 그래도 상·중·하 모두 지우고 다시 만들까요?` : `이 날 ${name}(상·중·하 모두)를 지울까요? 학생이 열 때 새로 만들어져요.`)) return;
+    if (!await askConfirm(done > 0 ? `이미 ${done}명이 이 날 ${name}를 마쳤어요. 다시 만들면 그 학생들 결과 화면과 새 문제가 달라요. 그래도 상·중·하 모두 지우고 다시 만들까요?` : `이 날 ${name}(상·중·하 모두)를 지울까요? 학생이 열 때 새로 만들어져요.`)) return;
     setBusy(kind);
     const r = await callAPI(kind === 'vocab' ? 'regenerateDailyVocab' : 'regenerateDailyReading', { date: selectedDate });
     setBusy('');

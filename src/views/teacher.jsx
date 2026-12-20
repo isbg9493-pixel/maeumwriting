@@ -13,6 +13,7 @@ import { WallView } from './wall.jsx';
 import { MklSetting } from '../components/mklLink.jsx';
 import { PresetChips } from '../components/presets.jsx';
 import { MoodBoard, WritingBoard } from './teacherBoards.jsx';
+import { askConfirm } from '../lib/ask';
 
 /* 🆕 학년도 관리: 새 학년도 만들기, 학생 로그인 학년도 정하기 (Firebase 판에서 추가) */
 function YearManager({ viewYear, onChangeYear, alertMsg }) {
@@ -51,7 +52,7 @@ function YearManager({ viewYear, onChangeYear, alertMsg }) {
   // 🗑️ 지난 학년도 지우기 — 내보내기 확인 + 글자 그대로 입력해야 지운다(되살릴 수 없음)
   const purgeYear = async (y) => {
     if (busy) return;
-    if (!exported[y] && !confirm(y + '학년도 기록을 지금 아직 내보내지 않았어요.\n지우면 되살릴 수 없어요. 먼저 [📦 내보내기]를 하는 게 좋아요.\n\n그래도 계속할까요?')) return;
+    if (!exported[y] && !await askConfirm(y + '학년도 기록을 지금 아직 내보내지 않았어요.\n지우면 되살릴 수 없어요. 먼저 [📦 내보내기]를 하는 게 좋아요.\n\n그래도 계속할까요?')) return;
     const typed = prompt('정말 지우려면 "' + y + ' 지우기"라고 그대로 써 주세요.\n\n지워지는 것: 이 학년도의 학생 계정·글·감정·설문·담벼락·어휘·독해 기록 전부\n남는 것: 글똥누기 주제 뱅크·보관함, 다른 학년도');
     if (typed == null) return;
     if (typed.trim() !== y + ' 지우기') return alertMsg('글자가 달라서 지우지 않았어요.', null, true);
@@ -65,7 +66,7 @@ function YearManager({ viewYear, onChangeYear, alertMsg }) {
     setBusy(false);
   };
   const makeCurrent = async (y) => {
-    if (!confirm(y + '학년도를 학생 로그인 학년도로 바꿀까요?\n\n학생들은 이제 ' + y + '학년도에 새로 가입·로그인하게 되고, 이전 학년도 기록은 선생님만 볼 수 있어요.')) return;
+    if (!await askConfirm(y + '학년도를 학생 로그인 학년도로 바꿀까요?\n\n학생들은 이제 ' + y + '학년도에 새로 가입·로그인하게 되고, 이전 학년도 기록은 선생님만 볼 수 있어요.')) return;
     const next = { ...meta, currentYear: y };
     await saveMeta(next); setMeta(next);
     alertMsg('이제 학생들은 ' + y + '학년도로 로그인해요.');
@@ -406,8 +407,8 @@ function TeacherDashboard({ viewYear, onChangeYear, getMeta, callAPI, teacherSet
 
   // 🆕 동의하지 않은 학생 등의 계정+전체 데이터 삭제
   const handleDeleteStudent = async (userId, name) => {
-    if (!confirm(`${name} 학생의 계정과 지금까지 쌓인 모든 데이터(감정 기록, 글, 어휘·독해 결과)를 영구 삭제할까요?\n\n이 작업은 되돌릴 수 없어요.`)) return;
-    if (!confirm(`정말 삭제할까요? 마지막 확인이에요.`)) return;
+    if (!await askConfirm(`${name} 학생의 계정과 지금까지 쌓인 모든 데이터(감정 기록, 글, 어휘·독해 결과)를 영구 삭제할까요?\n\n이 작업은 되돌릴 수 없어요.`)) return;
+    if (!await askConfirm(`정말 삭제할까요? 마지막 확인이에요.`)) return;
     const res = await callAPI('deleteStudentAccount', { userId });
     if (res) {
       alertMsg(`${name} 학생의 계정과 데이터를 삭제했어요.`);
@@ -433,7 +434,7 @@ function TeacherDashboard({ viewYear, onChangeYear, getMeta, callAPI, teacherSet
 
   // 🆕 학생이 비밀번호를 잊어버렸을 때 기본값(1234)으로 초기화
   const handleResetStudentPassword = async (userId, name) => {
-    if (!confirm(`${name} 학생의 비밀번호를 기본값(1234)으로 초기화할까요?`)) return;
+    if (!await askConfirm(`${name} 학생의 비밀번호를 기본값(1234)으로 초기화할까요?`)) return;
     const res = await callAPI('resetStudentPassword', { userId });
     if (res) alertMsg(`${name} 학생의 비밀번호를 1234로 초기화했어요. 학생한테 알려주고, 로그인 후 바꾸라고 안내해줘!`);
   };
@@ -501,7 +502,7 @@ function TeacherDashboard({ viewYear, onChangeYear, getMeta, callAPI, teacherSet
   };
 
   const handleDeleteTopic = async (id) => {
-    if (!confirm("이 주제를 삭제할까요?")) return;
+    if (!await askConfirm("이 주제를 삭제할까요?")) return;
     const res = await callAPI('deleteTopicBankItem', { id });
     if (res) refreshTopicBank();
   };

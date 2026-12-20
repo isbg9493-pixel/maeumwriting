@@ -1,9 +1,9 @@
 /* 마음 쑥쑥 글쓰기 — 상수와 날짜 도구 (원본 index.html 34~159줄 그대로) */
 
 const THEMES = {
-  pink: { bg: 'bg-pink-50', text: 'text-pink-900', primary: 'bg-pink-400', primaryHover: 'hover:bg-pink-500', card: 'bg-white', border: 'border-pink-200', borderActive: 'border-pink-400', ringActive: 'focus:ring-pink-400', bgLight: 'bg-pink-100', btn: 'bg-pink-300' },
-  mint: { bg: 'bg-teal-50', text: 'text-teal-900', primary: 'bg-teal-400', primaryHover: 'hover:bg-teal-500', card: 'bg-white', border: 'border-teal-200', borderActive: 'border-teal-400', ringActive: 'focus:ring-teal-400', bgLight: 'bg-teal-100', btn: 'bg-teal-300' },
-  blue: { bg: 'bg-sky-50', text: 'text-sky-900', primary: 'bg-sky-400', primaryHover: 'hover:bg-sky-500', card: 'bg-white', border: 'border-sky-200', borderActive: 'border-sky-400', ringActive: 'focus:ring-sky-400', bgLight: 'bg-sky-100', btn: 'bg-sky-300' }
+  pink: { bg: 'bg-pink-50', text: 'text-pink-900', primary: 'bg-pink-700', primaryHover: 'hover:bg-pink-800', card: 'bg-white', border: 'border-pink-200', borderActive: 'border-pink-400', ringActive: 'focus:ring-pink-400', bgLight: 'bg-pink-100', btn: 'bg-pink-300' },
+  mint: { bg: 'bg-teal-50', text: 'text-teal-900', primary: 'bg-teal-700', primaryHover: 'hover:bg-teal-800', card: 'bg-white', border: 'border-teal-200', borderActive: 'border-teal-400', ringActive: 'focus:ring-teal-400', bgLight: 'bg-teal-100', btn: 'bg-teal-300' },
+  blue: { bg: 'bg-sky-50', text: 'text-sky-900', primary: 'bg-sky-700', primaryHover: 'hover:bg-sky-800', card: 'bg-white', border: 'border-sky-200', borderActive: 'border-sky-400', ringActive: 'focus:ring-sky-400', bgLight: 'bg-sky-100', btn: 'bg-sky-300' }
 };
 
 const WRITING_TYPES = {

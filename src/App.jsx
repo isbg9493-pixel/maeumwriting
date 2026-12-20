@@ -20,6 +20,7 @@ import { MklChip } from './components/mklLink.jsx';
 import { rulesBand } from './views/standalone.jsx';
 import { needTeacherSetup, createTeacherPassword, TEACHER_MIN, applyPendingPin } from './lib/server.js';
 import { CONFIG_OK, logout as fbLogout, watchAuth, whoAmI, fbGet } from './lib/firebase.js';
+import { askConfirm } from './lib/ask';
 
 /* ⏰ 자동 로그아웃 기준 — 시험할 때는 window.__msIdleMs 로 짧게 */
 const idleLimit = (role) => (typeof window !== 'undefined' && window.__msIdleMs) || (role === 'teacher' ? 60 : 20) * 60000;
@@ -231,7 +232,7 @@ function App() {
       /* 독립판: 아직 선생님 비밀번호가 없는 새 반이면 지금 넣은 것으로 만든다 (setup 다음 첫 단계) */
       try {
         if (await needTeacherSetup()) {
-          if (!confirm('처음 쓰는 반이에요.\n방금 넣은 것을 선생님 비밀번호로 만들까요? (' + TEACHER_MIN + '자 이상)\n\n이 비밀번호는 다른 기기에서 선생님으로 들어올 때 써요.')) return;
+          if (!await askConfirm('처음 쓰는 반이에요.\n방금 넣은 것을 선생님 비밀번호로 만들까요? (' + TEACHER_MIN + '자 이상)\n\n이 비밀번호는 다른 기기에서 선생님으로 들어올 때 써요.')) return;
           await createTeacherPassword(pw.trim());
           const me = await whoAmI(); setSession(me);
           setCurrentUser({ id: 'teacher', role: 'teacher', name: '선생님' });
@@ -343,7 +344,7 @@ function App() {
         <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
           <div className="hidden sm:flex gap-2 bg-white p-2 rounded-full shadow-md border border-gray-200">
             {Object.keys(THEMES).map(t => (
-              <button key={t} type="button" aria-label={t + ' 테마'} onClick={() => setTheme(t)} className={`w-8 h-8 rounded-full border-2 ${theme === t ? 'border-gray-800 scale-110 shadow-inner' : 'border-transparent'} ${THEMES[t].btn} transition-all cursor-pointer hover:scale-110`} />
+              <button key={t} type="button" aria-label={t + ' 테마'} onClick={() => setTheme(t)} className={`w-11 h-11 rounded-full border-2 ${theme === t ? 'border-gray-800 scale-110 shadow-inner' : 'border-transparent'} ${THEMES[t].btn} transition-all cursor-pointer hover:scale-110`} />
             ))}
           </div>
           {currentUser && currentUser.role === 'student' && <MklChip studentName={currentUser.name} alertMsg={alertMsg} />}
@@ -364,7 +365,7 @@ function App() {
                     <p className="text-xs font-bold text-gray-400 mb-2">화면 색</p>
                     <div className="flex gap-2">
                       {Object.keys(THEMES).map(t => (
-                        <button key={t} type="button" aria-label={t + ' 테마'} onClick={() => { setTheme(t); setMenuOpen(false); }} className={`w-9 h-9 rounded-full border-2 ${theme === t ? 'border-gray-800' : 'border-transparent'} ${THEMES[t].btn}`} />
+                        <button key={t} type="button" aria-label={t + ' 테마'} onClick={() => { setTheme(t); setMenuOpen(false); }} className={`w-11 h-11 rounded-full border-2 ${theme === t ? 'border-gray-800' : 'border-transparent'} ${THEMES[t].btn}`} />
                       ))}
                     </div>
                   </div>

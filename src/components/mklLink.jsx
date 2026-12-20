@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { onMkl, hubRoster, hubHasPin, hubDeviceSid, linkHub, isEasyPin, testHubCode } from '../lib/mkl.js';
 import { MKL_HUB_DEFAULT, MKL_REWARDS } from '../lib/constants.js';
+import { askConfirm } from '../lib/ask';
 
 export function MklChip({ studentName, alertMsg }) {
   const [st, setSt] = useState({ status: 'off' });
@@ -147,7 +148,7 @@ export function MklSetting({ callAPI, alertMsg }) {
             {links.map((l) => (
               <span key={l.sid} className="text-xs bg-white border border-amber-200 rounded-lg px-2 py-1 font-bold">
                 {l.name} ↔ 체크보드 {String(l.hub).replace(/^s0?/, '')}번
-                <button type="button" className="ml-2 text-rose-500" onClick={async () => { if (!confirm(`${l.name}의 MKL 연결을 풀까요? (학생이 다시 연결해야 해요)`)) return; await callAPI('clearMklLink', { sid: l.sid }); loadLinks(); }}>풀기</button>
+                <button type="button" className="ml-2 text-rose-500" onClick={async () => { if (!await askConfirm(`${l.name}의 MKL 연결을 풀까요? (학생이 다시 연결해야 해요)`)) return; await callAPI('clearMklLink', { sid: l.sid }); loadLinks(); }}>풀기</button>
               </span>
             ))}
           </div>

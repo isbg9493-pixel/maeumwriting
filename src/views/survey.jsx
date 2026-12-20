@@ -5,6 +5,7 @@
  * - 친구 고르기 문항마다 '없음·잘 모르겠음' 단추 · 2-4 는 고른 친구마다 어느 쪽인지(어색·불편 / 더 친해지고 싶음) 골라야 다음으로 (2026-12-12) */
 import { useState, useEffect, useMemo } from 'react';
 import { LIKERT, NONE, KINDS, KIND_PICK, WHY_HINT, noneOf, hasKinds, hasWhy, qText, blockTitle, monthLabel } from '../lib/surveyTemplate.js';
+import { askConfirm } from '../lib/ask';
 
 function store(key, val) {
   try {
@@ -107,7 +108,7 @@ function SurveyForm({ userId, survey, callAPI, th, onDone, onBack }) {
   const next = () => { const e = checkStep(); if (e) return setErr(e); setStep(step + 1); };
   const submit = async () => {
     if (busy) return;
-    if (!confirm('제출하면 다시 고칠 수 없어. 이대로 낼까?')) return;
+    if (!await askConfirm('제출하면 다시 고칠 수 없어. 이대로 낼까?')) return;
     setBusy(true);
     const out = { self: self.map((_, i) => Number((ans.self || [])[i]) || 0) };
     blocks.forEach((b) => b.items.forEach((it) => {

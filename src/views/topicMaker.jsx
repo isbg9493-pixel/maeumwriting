@@ -3,6 +3,7 @@
  * - 만든 건 모두 보관함(shared/topicArchive)에 자동 저장 → 나중에 골라 쓰기. 모든 학년도 공용
  * - 미리 보고 "오늘의 주제로 정하기"를 눌러야 학생 화면에 나간다 */
 import { useState, useEffect, useMemo } from 'react';
+import { askConfirm } from '../lib/ask';
 
 function TopicCard({ t, children, compact }) {
   return (
@@ -56,7 +57,7 @@ function TopicMaker({ callAPI, alertMsg, setTeacherSettings }) {
     if (res) { setTeacherSettings(res); alertMsg('오늘의 글똥누기 주제로 정했어요! 학생 화면에 바로 나가요.'); refresh(); }
   };
   const del = async (t) => {
-    if (!confirm('보관함에서 이 주제를 지울까요?\n"' + t.topic + '"')) return;
+    if (!await askConfirm('보관함에서 이 주제를 지울까요?\n"' + t.topic + '"')) return;
     const res = await callAPI('deleteArchivedTopic', { id: t.id });
     if (res) { if (latest && latest.id === t.id) setLatest(null); refresh(); }
   };

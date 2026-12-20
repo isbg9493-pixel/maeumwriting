@@ -4,6 +4,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { WRITING_TYPES, formatDateTime } from '../lib/constants.js';
 import { focusEl } from '../lib/focus.js';
+import { askConfirm } from '../lib/ask';
 
 const STARTERS = ['가장 좋았던 부분은', '궁금한 점은', '나도 비슷한 경험이 있는데', '이 표현이 멋졌어:'];
 
@@ -19,7 +20,7 @@ function WallComments({ wid, comments, setComments, me, isTeacher, callAPI, comm
     if (c) { setComments([...(comments || []), c]); setText(''); }
   };
   const del = async (cid) => {
-    if (!confirm('이 댓글을 지울까요?')) return;
+    if (!await askConfirm('이 댓글을 지울까?')) return;
     const r = await callAPI('deleteWallComment', { wid, cid });
     if (r) setComments((comments || []).filter((c) => c.id !== cid));
   };
@@ -116,7 +117,7 @@ function WallView({ role, userId, callAPI, th, onBack, focusWid, alertMsg }) {
 
   const unpublish = async (post) => {
     const msg = post.sid === userId ? '이 글을 비공개로 돌릴까? 친구들 댓글은 남아 있다가 다시 공개하면 함께 보여.' : `${post.name} 학생의 글을 담벼락에서 내릴까요? (글과 댓글은 지워지지 않아요)`;
-    if (!confirm(msg)) return;
+    if (!await askConfirm(msg)) return;
     const r = await callAPI('unpublishWriting', { writingId: post.id });
     if (r) { setPosts(posts.filter((x) => x.id !== post.id)); alertMsg && alertMsg('담벼락에서 내렸어요.'); }
   };
@@ -186,10 +187,10 @@ function PublishToggle({ writingId, userId, callAPI, th }) {
   }, [writingId]);
   const toggle = async () => {
     if (pub) {
-      if (!confirm('비공개로 돌리면 친구들이 더 이상 이 글을 못 봐. 돌릴까?')) return;
+      if (!await askConfirm('비공개로 돌리면 친구들이 더 이상 이 글을 못 봐. 돌릴까?')) return;
       const r = await callAPI('unpublishWriting', { writingId }); if (r) setPub(false);
     } else {
-      if (!confirm('이 글을 담벼락에 공개할까? 우리 반 친구들이 읽고 댓글을 달 수 있어.')) return;
+      if (!await askConfirm('이 글을 담벼락에 공개할까? 우리 반 친구들이 읽고 댓글을 달 수 있어.')) return;
       const r = await callAPI('publishWriting', { writingId }); if (r) setPub(true);
     }
   };

@@ -6,6 +6,7 @@ import { DEFAULT_SURVEY, NONE, TONE, KINDS, hasKinds, kindGroup, qText, monthLab
 import { SurveyInsight } from './surveyInsight.jsx';
 import { buildShare, seal, randomId, randomCode } from '../lib/surveyShare.js';
 import { getViewYear } from '../lib/api.js';
+import { askConfirm } from '../lib/ask';
 
 const avg = (arr) => { const v = arr.filter((x) => x > 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
 const fmt = (n) => (n ? n.toFixed(1) : '-');
@@ -70,7 +71,7 @@ function SharePanel({ callAPI, alertMsg, surveys, allRes, month, months, student
     } catch (e) { alertMsg('링크를 만들지 못했어요: ' + ((e && e.message) || e)); }
     setBusy(false);
   };
-  const close = async (x) => { if (!confirm('이 링크를 닫을까요? 닫으면 다시 열 수 없어요.')) return; if (await callAPI('closeSurveyShare', { id: x.id })) { alertMsg('링크를 닫았어요.'); load(); } };
+  const close = async (x) => { if (!await askConfirm('이 링크를 닫을까요? 닫으면 다시 열 수 없어요.')) return; if (await callAPI('closeSurveyShare', { id: x.id })) { alertMsg('링크를 닫았어요.'); load(); } };
   const copy = async (t) => { try { await navigator.clipboard.writeText(t); alertMsg('복사했어요.'); } catch (e) { alertMsg('복사하지 못했어요. 길게 눌러 복사해 주세요.'); } };
   const mine = (list || []).filter((x) => x.month === month);
   return (
@@ -141,8 +142,8 @@ function SurveyAdmin({ callAPI, alertMsg, students }) {
     if (r) { alertMsg(sv.open ? '마감했어요. 결과 분석을 열었어요.' : '다시 열었어요.'); if (sv.open) setView('insight'); load(); }   // 마감하면 바로 분석 화면으로
   };
   const wipe = async () => {
-    if (!confirm(monthLabel(month) + ' 설문과 모든 응답을 지울까요? 되돌릴 수 없어요.')) return;
-    if (!confirm('정말 지울까요? 마지막 확인이에요.')) return;
+    if (!await askConfirm(monthLabel(month) + ' 설문과 모든 응답을 지울까요? 되돌릴 수 없어요.')) return;
+    if (!await askConfirm('정말 지울까요? 마지막 확인이에요.')) return;
     const r = await callAPI('deleteSurveyResponses', { month });
     if (r) { alertMsg('지웠어요.'); setMonth(''); load(); }
   };

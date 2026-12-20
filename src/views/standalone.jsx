@@ -10,6 +10,7 @@ import { AI_READY } from '../lib/ai.js';
 import { CONFIG, fbGet } from '../lib/firebase.js';
 import '../lib/rules-card.js';
 import { inspectExport, importYear, alreadyImported } from '../lib/importOld.js';
+import { askConfirm } from '../lib/ask';
 
 const box = 'p-6 rounded-2xl border mb-8 space-y-3';
 const btn = 'px-5 py-3 rounded-xl font-bold text-white disabled:opacity-50';
@@ -50,7 +51,7 @@ export function TopicDbSetting({ callAPI, alertMsg }) {
   useEffect(() => { callAPI('getTopicDbCount', {}).then(setN); }, []);
   const save = async () => {
     if (!text.trim()) return alertMsg('붙여 넣은 주제가 없어요.');
-    if (n && !confirm('지금 들어 있는 주제 ' + n + '개를 새 목록으로 바꿀까요?')) return;
+    if (n && !await askConfirm('지금 들어 있는 주제 ' + n + '개를 새 목록으로 바꿀까요?')) return;
     setBusy(true);
     const r = await callAPI('importTopicDb', { text });
     setBusy(false);
@@ -80,8 +81,8 @@ export function ImportOld({ alertMsg, onDone }) {
   const go = async (y) => {
     const again = await alreadyImported(y).catch(() => false);
     if (again) {
-      if (!confirm(y + '학년도는 이미 옮겨 둔 적이 있어요.\n이 파일로 다시 옮길까요? (이 앱에 있는 ' + y + '학년도 기록을 지우고 파일 내용으로 바꿔요. 예전 앱 원본은 그대로)')) return;
-    } else if (!confirm(y + '학년도 기록을 이 앱으로 옮길까요? 원본은 그대로 남아요.')) return;
+      if (!await askConfirm(y + '학년도는 이미 옮겨 둔 적이 있어요.\n이 파일로 다시 옮길까요? (이 앱에 있는 ' + y + '학년도 기록을 지우고 파일 내용으로 바꿔요. 예전 앱 원본은 그대로)')) return;
+    } else if (!await askConfirm(y + '학년도 기록을 이 앱으로 옮길까요? 원본은 그대로 남아요.')) return;
     setBusy(true);
     try { const r = await importYear(root, y, setStep, again); setResult(Object.assign({ y }, r)); onDone && onDone(y); }
     catch (err) { alertMsg('옮기지 못했어요: ' + err.message, null, true); }

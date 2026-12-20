@@ -159,15 +159,19 @@ function LoginView({ onAuth, onHubAuth, th }) {
           <input type="text" placeholder="네 이름은 뭐야?" className={`p-4 rounded-xl border-2 ${th.border} focus:outline-none focus:ring-2 ${th.ringActive}`} value={name} onChange={e=>setName(e.target.value)} required />
         )}
         {!isTeacher && (
+          <label className="flex flex-col gap-1"><span className="text-sm font-bold text-gray-700">아이디</span>
           <div className="relative">
-            <span className={`absolute left-4 top-4 text-xl`}>👤</span>
-            <input type="text" placeholder="아이디를 입력해줘" className={`w-full p-4 pl-12 rounded-xl border-2 ${th.border} focus:outline-none`} value={id} onChange={e=>setId(e.target.value)} required />
+            <span className={`absolute left-4 top-4 text-xl`} aria-hidden="true">👤</span>
+            <input type="text" autoComplete="username" placeholder="아이디를 입력해줘" className={`w-full p-4 pl-12 rounded-xl border-2 ${th.border} focus:outline-none`} value={id} onChange={e=>setId(e.target.value)} required />
           </div>
+          </label>
         )}
+        <label className="flex flex-col gap-1"><span className="text-sm font-bold text-gray-700">비밀번호</span>
         <div className="relative">
-          <span className={`absolute left-4 top-4 text-xl`}>🔑</span>
+          <span className={`absolute left-4 top-4 text-xl`} aria-hidden="true">🔑</span>
           <input type="password" placeholder={isTeacher ? "선생님 비밀번호 (기본: 1234)" : "비밀번호"} className={`w-full p-4 pl-12 rounded-xl border-2 ${th.border} focus:outline-none`} value={pw} onChange={e=>setPw(e.target.value)} required />
         </div>
+        </label>
         <button disabled={isSubmitting} type="submit" className={`mt-4 p-4 rounded-xl text-white font-bold text-lg shadow-md transition-colors ${isSubmitting ? 'bg-gray-400 cursor-not-allowed' : `${th.primary} ${th.primaryHover}`}`}>
           {isSubmitting ? '잠시만요...' : (isTeacher ? '선생님 로그인' : (isLogin ? '로그인하기' : '가입하고 시작하기'))}
         </button>
